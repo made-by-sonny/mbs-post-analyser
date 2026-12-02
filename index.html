@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MBS Post Analyser v0.8</title>
+<title>MBS Post Analyser v0.8.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -592,7 +592,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
 <div class="wrap">
   <div id="todo"></div>
   <header class="top">
-    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.8</span></a>
+    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.8.1</span></a>
     <div class="row"><a class="btn ghost setbtn" id="setBtn" href="#scoring" aria-label="How it works"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg><span>Model</span><span class="dled" id="dataLed" aria-hidden="true" hidden></span></a><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
   </header>
   <div id="crumbs"></div>
@@ -604,7 +604,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
   <div id="summary"></div>
   </aside>
   <main id="main"><p class="status">Reading your IG Post Library…</p></main>
-  <footer class="foot"><span>A MadeBySonny app</span><span>v0.8</span></footer>
+  <footer class="foot"><span>A MadeBySonny app</span><span>v0.8.1</span></footer>
 </div>
 <script id="core">
 /* Post Analyser v0.5 — pure logic (no DOM). Shared by the page and the node tests. */
@@ -697,7 +697,7 @@ function seriesOf(nu, old, migrated){
 }
 /* v0.8: follows source in plain words. RANGE = rounded export, ROUGH = band midpoint, ESTIMATE = Model Lab estimate (never real data) */
 function folSrc(t){ t=String(t||"").trim(); return /^exact/i.test(t)?"Exact":/^range/i.test(t)?"Rounded":/^rough/i.test(t)?"Rough":/^estimate/i.test(t)?"Estimate":""; }
-function parseRating(t){ const n=parseFloat(String(t||"").replace(/[^0-9.]/g,"")); return isFinite(n)&&n>=1&&n<=5?Math.round(n):null; }
+function parseRating(t){ const n=parseFloat(String(t||"").replace(/[^0-9.]/g,"")); return isFinite(n)&&n>=0&&n<=5&&String(t||"").trim()!=="" ? Math.round(n*2)/2 : null; } /* v0.8.1: halves allowed (0.5–5) */
 /* v0.8 follows switch: "known" = real counts only (exact, rounded, rough); "est" also fills blanks with the Model Lab estimate */
 function applyFollows(items, mode){ items.forEach(p=>{ const est = mode==="est" && p.followsReal==null && p.followsEst!=null; p.follows = est ? p.followsEst : p.followsReal; p.followsIsEst = est; }); }
 function parsePosts(values, links){
@@ -1311,7 +1311,7 @@ if(typeof module!=="undefined") module.exports={applyFollows,folSrc,parseRating,
 </script>
 <script>
 /* Post Analyser v0.5 — page code. Relies on the core above. */
-const VERSION = "v0.8";
+const VERSION = "v0.8.1";
 const SHEET_ID = "1NyLOBd8USGaCO_UimVAZhrLyo5LuMIzxVppcoQ-0N6c";
 const SHEETS = "Google Sheets", DRIVE = "Google Drive";
 const READ_RANGE = "Posts!A1:BZ400";
@@ -2218,7 +2218,7 @@ function vvMsel(key, label, all){
 }
 const vvFol = p => p.followsReal!=null ? fmtN(p.followsReal) : p.followsEst!=null ? `<span class="est" title="Model Lab estimate, not real data">~${fmtN(p.followsEst)}</span>` : "–";
 const vvSrc = p => p.followsReal==null ? (p.followsEst!=null?"Estimate (Model Lab, not real data)":"Not logged") : ({Exact:"Exact",Rounded:"Rounded (IG export)",Rough:"Rough (band midpoint)"}[p.followsSrc]||"Logged");
-const vvStars = n => n ? `<span class="stars" aria-label="${n} of 5">${"★".repeat(n)}<i>${"☆".repeat(5-n)}</i></span>` : `<span class="muted">– <small>(add it in the Sheet's My rating column)</small></span>`;
+const vvStars = n => n!=null ? `<span class="stars" aria-label="${n} of 5">${"★".repeat(Math.floor(n))}${n%1?"½":""}<i>${"☆".repeat(5-Math.ceil(n))}</i></span> <b>${n}</b>` : `<span class="muted">– <small>(add it in the Sheet's My rating column)</small></span>`;
 function vvDetail(p){
   const ig=p.platform==="ig", pr=PS.model?predictCall(ig?"ig":"tt", p.series, p.type, p.format, p.fgroup):null;
   const d=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -2229,7 +2229,7 @@ function vvDetail(p){
     ${d("Outcome",fmtX(p.outcome))}${d("Reach",p.reach!=null?fmtN(p.reach):p.reachIsEst&&p.reachUsed?"~"+fmtN(Math.round(p.reachUsed)):"–")}</dl>
     <p class="mono vvh">Attributes</p><dl class="vvdl">
     ${d("Series",esc(p.series?sLabel(p.series):"–"))}${d("Format",esc(p.fmt||"–"))}${d("Format group",esc(p.fgroup||"–"))}${d("Hook angle",esc(p.type?hl(p.type):"–"))}
-    ${d("Style",esc(p.format||"–"))}${d("Sponsored",p.sponsored?esc(p.brand||p.sponsorText||"Yes"):"No")}${d("Before-posting call",pr?`${pr.call} · ${pr.conf}`:"–")}${d("My rating",vvStars(p.rating))}</dl>
+    ${d("Style",esc(p.format||"–"))}${d("Sponsored",p.sponsored?esc(p.brand||p.sponsorText||"Yes"):"No")}${d("Before-posting call",pr?`${pr.call} · ${pr.conf}`:"–")}${d("My rating",vvStars(p.rating ?? (p.platform==="tt"&&p.ig?p.ig.rating:null)))}</dl>
     <div class="row" style="margin-top:8px">${p.url?`<a class="golink" href="${esc(p.url)}" target="_blank" rel="noopener">Open on ${ig?"Instagram":"TikTok"} ›</a>`:""}<a class="golink" href="${href(p)}">Go to full breakdown ›</a></div></div>`;
 }
 function viewVids(){
