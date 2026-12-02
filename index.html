@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MBS Post Analyser v0.7.7</title>
+<title>MBS Post Analyser v0.8.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -566,6 +566,24 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
 .fnd::before,.rc::before{content:"–";background:none!important;width:auto;height:auto;border-radius:0;color:var(--muted);font-size:11px;line-height:1;top:15px;left:11px}
 .fnd.dir-up::before,.rc.do::before{content:"▲";color:var(--ok)}
 .fnd.dir-down::before,.rc.avoid::before{content:"▼";color:var(--bad)}
+
+/* v0.8 Vids tab */
+.vv{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.vvg{display:grid;grid-template-columns:minmax(0,1fr) 50px 46px 40px 44px;gap:6px;align-items:center;padding:9px 12px;cursor:pointer}
+.vvr{border-bottom:1px solid var(--line2)} .vvr:last-child{border-bottom:0}
+.vvr.open{background:var(--soft)}
+.vvt{min-width:0} .vvt b{display:block;font-weight:600;font-size:14px;line-height:1.3} .vvt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.vvg .n{text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px} .vvg .n.up{color:var(--ok);font-weight:600}
+.vvhd{cursor:default;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-top:8px;padding-bottom:8px}
+.vvc{all:unset;cursor:pointer;text-align:right;font:inherit;color:inherit} .vvc.on{color:var(--ink)} .vvc:focus-visible{outline:2px solid var(--ink)}
+.est{color:var(--muted)}
+.vvd{padding:2px 12px 12px} .vvh{color:var(--muted);margin:8px 0 4px;font-size:10px}
+.vvdl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin:0} .vvdl div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line2);padding:3px 0;font-size:13px} .vvdl dt{color:var(--muted)} .vvdl dd{margin:0;text-align:right}
+@media(max-width:420px){.vvdl{grid-template-columns:minmax(0,1fr)}}
+.stars{color:var(--hi);letter-spacing:1px} .stars i{font-style:normal;color:var(--line)}
+.golink{font-size:13.5px;font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.dd-list .ddh{font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:8px 12px 2px;list-style:none}
+.pchg{display:flex;align-items:center;gap:6px;font-style:normal;font-size:12px;color:var(--ink2);margin-top:3px} .cdot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
 </style>
 </head>
 <body>
@@ -574,7 +592,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
 <div class="wrap">
   <div id="todo"></div>
   <header class="top">
-    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.7.7</span></a>
+    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.8.1</span></a>
     <div class="row"><a class="btn ghost setbtn" id="setBtn" href="#scoring" aria-label="How it works"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg><span>Model</span><span class="dled" id="dataLed" aria-hidden="true" hidden></span></a><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
   </header>
   <div id="crumbs"></div>
@@ -586,7 +604,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
   <div id="summary"></div>
   </aside>
   <main id="main"><p class="status">Reading your IG Post Library…</p></main>
-  <footer class="foot"><span>A MadeBySonny app</span><span>v0.7.7</span></footer>
+  <footer class="foot"><span>A MadeBySonny app</span><span>v0.8.1</span></footer>
 </div>
 <script id="core">
 /* Post Analyser v0.5 — pure logic (no DOM). Shared by the page and the node tests. */
@@ -601,7 +619,7 @@ const CFG = {
   BOOST_TOL: 1.10, DIVERGE: 3.0, LEAN_MIN_PAIRS: 5, LEAN_RATIO: 1.25, SKEW_RATIO: 1.5,
   DISAGREE: 2.0, FOLLOW_GAP: 1.5,
   STALE_DAYS: 7, TREND_MONTHS: 6, MIN_WINDOW: 3, PAIR_MIN: 4, SMALL: 3, MAX_FINDINGS: 6, MAX_CAND: 30,
-  OUT_W: {views:50, follows:25, comments:25}, // Outcome: what visitors and brands can see
+  OUT_W: {views:60, follows:30, comments:10}, // Outcome: what visitors and brands can see. v0.8: fitted mix from the Model Lab (read from the Before-posting model v2 tab)
   RECIPE_MIN: 4, RECIPE_LIFT: 1.1, RECIPE_DO: 1.5, RECIPE_AVOID: 0.67, TWIST: 1.5
 };
 /* metric keys, labels and how to read them off a video */
@@ -677,6 +695,11 @@ function seriesOf(nu, old, migrated){
   if(migrated) return "One-off";
   return (!old||/^(standalone|meet the maker|one-off)$/i.test(old)) ? "One-off" : old;
 }
+/* v0.8: follows source in plain words. RANGE = rounded export, ROUGH = band midpoint, ESTIMATE = Model Lab estimate (never real data) */
+function folSrc(t){ t=String(t||"").trim(); return /^exact/i.test(t)?"Exact":/^range/i.test(t)?"Rounded":/^rough/i.test(t)?"Rough":/^estimate/i.test(t)?"Estimate":""; }
+function parseRating(t){ const n=parseFloat(String(t||"").replace(/[^0-9.]/g,"")); return isFinite(n)&&n>=0&&n<=5&&String(t||"").trim()!=="" ? Math.round(n*2)/2 : null; } /* v0.8.1: halves allowed (0.5–5) */
+/* v0.8 follows switch: "known" = real counts only (exact, rounded, rough); "est" also fills blanks with the Model Lab estimate */
+function applyFollows(items, mode){ items.forEach(p=>{ const est = mode==="est" && p.followsReal==null && p.followsEst!=null; p.follows = est ? p.followsEst : p.followsReal; p.followsIsEst = est; }); }
 function parsePosts(values, links){
   const out=[];
   for(let i=1;i<values.length;i++){
@@ -689,6 +712,7 @@ function parsePosts(values, links){
     const p={
       platform:"ig", id:"ig-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), series:seriesOf(c(48), c(4), c(47)||c(49)||c(51)), subject:c(5)||"",
       updated:parseDate(c(15)), total, likes:parseCount(c(9)), comments:parseCount(c(10)), saves, shares, follows:parseCount(c(13)),
+      followsReal:parseCount(c(13)), followsEst:parseCount(c(57)), followsSrc:folSrc(c(56)), rating:parseRating(c(58)),
       sponsored:!!c(16), sponsorText:c(16), brand:c(17),
       link:(links&&links[r])||null, noVideo:/^no video/i.test(c(21)),
       spoken:c(22), type:c(23), tags:c(24), taggedOn:c(25),
@@ -719,7 +743,7 @@ function parseTikTok(values, links){
     const views=parseCount(c(4)), shares=parseCount(c(8)), saves=parseCount(c(9));
     out.push({
       platform:"tt", id:"tt-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), duration:parseNum(c(3)),
-      views, reach:parseCount(c(5)), likes:parseCount(c(6)), comments:parseCount(c(7)), shares, saves, follows:parseCount(c(10)),
+      views, reach:parseCount(c(5)), likes:parseCount(c(6)), comments:parseCount(c(7)), shares, saves, follows:parseCount(c(10)), followsReal:parseCount(c(10)), followsEst:null, followsSrc:"", rating:null,
       watchS:parseNum(c(11)), watch:parsePct(c(12)), fullWatch:parsePct(c(13)),
       _share0: parsePct(c(15)),
       saveRate: saves!=null&&views ? saves/views : parsePct(c(16)),
@@ -1283,18 +1307,20 @@ async function fitAllSets(ig, tt, tick){
   return out;
 }
 
-if(typeof module!=="undefined") module.exports={CFG,METRICS,MOSSERI,SETS,SEED,parsePosts,parseTikTok,joinPlatforms,analyseAll,fitAllSets,fitSet,fitOf,leanFor,freshness,median,parsePct,parseCount,spearman,weightGrid,rewards,sameW,parseScoring,scoringRow,SCORE_COLS,fitLabel,prepare,scorable,mediansOf,engage,setFor,outcomeOf,buildCombos,pickRecipes,recipeConf};
+if(typeof module!=="undefined") module.exports={applyFollows,folSrc,parseRating,CFG,METRICS,MOSSERI,SETS,SEED,parsePosts,parseTikTok,joinPlatforms,analyseAll,fitAllSets,fitSet,fitOf,leanFor,freshness,median,parsePct,parseCount,spearman,weightGrid,rewards,sameW,parseScoring,scoringRow,SCORE_COLS,fitLabel,prepare,scorable,mediansOf,engage,setFor,outcomeOf,buildCombos,pickRecipes,recipeConf};
 </script>
 <script>
 /* Post Analyser v0.5 — page code. Relies on the core above. */
-const VERSION = "v0.7.7";
+const VERSION = "v0.8.1";
 const SHEET_ID = "1NyLOBd8USGaCO_UimVAZhrLyo5LuMIzxVppcoQ-0N6c";
 const SHEETS = "Google Sheets", DRIVE = "Google Drive";
 const READ_RANGE = "Posts!A1:BZ400";
 /* Canonical Posts layout. Columns are found by header, so inserted or moved columns don't break reads or writes. */
 const CANON = ["Title","Post URL","Date","Platform","Series","Subject","Topic","Hook","Views","Likes","Comments","Saves","Shares","Follows","Status","Updated","Sponsored","Brand","Paid","SCRIPT","Notes","TRANSCRIPT","Spoken Hook","Hook Type","Hook Tags","Tagged On","Duration (s)","Format","Format variant","Title in first 10s","Cuts per 10s","Format checked","Organic views (API)","Reach","Avg watch (s)","Avg watch %","Skip rate (3s)","Share rate","Save rate","Data note","TikTok row","TikTok views","TT match","Windsor pulled","Boosted views (est.)","Likes (organic)","Comments (organic)",
   /* v0.7 vocabulary columns (47+): found anywhere by header, blank if missing */
-  "Style","Series (new)","Format (new)","Hook form","Format group","Subject (new)","Stance","Scope","Timing"];
+  "Style","Series (new)","Format (new)","Hook form","Format group","Subject (new)","Stance","Scope","Timing",
+  /* v0.8: follows source + Model Lab estimate + Sonny's own rating */
+  "Follows source","Follows (est.)","My rating"];
 const CANON_V07 = 47;
 const CANON_ALIAS = {"Hook Type":["Hook angle"]};
 const hnorm = h => String(h||"").trim().toLowerCase();
@@ -1317,7 +1343,7 @@ function postsRange(r, c0, c1){
 }
 const TT_RANGE = "TikTok!A1:Z400", TT_LINK_RANGE = "TikTok!U1:U400", ANGLE_RANGE = "Angles!A1:E1000", SCORE_RANGE = "Scoring!A1:O500";
 const PFX = "postAnalyser.v05.";
-const CACHE_KEY = PFX+"cache3", LINES_KEY = PFX+"lines", SPON_KEY = PFX+"sponsored", PLAT_KEY = PFX+"platform", MODEL_KEY = PFX+"model", KEEP_KEY = PFX+"kept", KNOWN_KEY = PFX+"known", EXP_KEY = PFX+"expected", MIX_KEY = PFX+"outmix";
+const CACHE_KEY = PFX+"cache3", LINES_KEY = PFX+"lines", SPON_KEY = PFX+"sponsored", PLAT_KEY = PFX+"platform", MODEL_KEY = PFX+"model", KEEP_KEY = PFX+"kept", KNOWN_KEY = PFX+"known", EXP_KEY = PFX+"expected", OUTW_KEY = PFX+"outw", FOL_KEY = PFX+"follows", SEEN_KEY = PFX+"seencalls";
 
 const TYPES = [
   ["Title-card opener","Opens by saying the series or product title and nothing else."],
@@ -1335,13 +1361,13 @@ const TYPES = [
 ];
 const TAGS = ["named person/brand","question","number","series title","wordplay","direct address","contrast or versus","price or money","time reference","list promise","call-out or controversy","humour"];
 const BANNED = "stacked short punchy sentences; \"Not just X, but Y\"; \"The truth is\"; the word \"quietly\"; an ellipsis leading into a reveal; \"The real X isn't Y\" structures; \"And over time\"; dramatic fragment sentences";
-const TABS = [["overview","Overview"],["breakdown","Breakdown"],["videos","Outliers"],["observations","Observations"],["recipes","Recipes"],["predict","Predict"]];
+const TABS = [["overview","Overview"],["breakdown","Breakdown"],["videos","Outliers"],["observations","Observations"],["recipes","Recipes"],["vids","Vids"],["predict","Predict"]];
 const PL = {ig:"IG", tt:"TT", both:"Both"}, PLF = {ig:"Instagram", tt:"TikTok", both:"Both"};
 const MN = {mbs:"MBS", mos:"MBS"};
 const SOON = {
   pipe:["Recipe to Pipeline","Send a recipe to a new Pipeline card, then see whether the vid matched the prediction."],
   why:["Ask why on a vid","Claude compares a vid's signals with similar vids, facts only."],
-  follows:["Follows-heavy outcome","Let you change the outcome mix (views, follows, comments) once about 30 IG vids have follows logged."],
+  brand:["Brand value mode","An outcome mix with views and comments weighted up, for pitching to brands."],
   history:["Fit history chart","How the MBS weights and fit drift as new vids come in."],
   split:["Follower vs non-follower","Account-level IG split, shown as context next to the scores."]
 };
@@ -1369,7 +1395,8 @@ const href = p => p.platform==="tt" ? `#tt-${p.r}` : `#post-${p.r}`;
 const CV = `<svg class="cv" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------- state ---------- */
-const S = { spon:(lsGet(SPON_KEY)==="exclude"?"exclude":"include"), model:"mbs", mix:(lsGet(MIX_KEY)==="views"?"views":"follows"),
+const S = { spon:(lsGet(SPON_KEY)==="exclude"?"exclude":"include"), model:"mbs", fol:(lsGet(FOL_KEY)==="est"?"est":"known"), outW:validW(lsGet(OUTW_KEY)), outSrc:"",
+  vv:{sort:"new", dir:-1, q:"", f:{series:[],hook:[],style:[],spon:[]}, open:new Set()},
   platform:(["ig","tt","both"].includes(lsGet(PLAT_KEY))?lsGet(PLAT_KEY):"ig"), lbFactor:"hook", rankBy:"reach", vSort:"new", vSearch:"",
   varOpen:new Set(), ratioOpen:true, tierBy:"reach", winOpen:false, ddOpen:false, scatModal:false, scatOpen:false, hintsOpen:new Set(), approving:false,
   data:null, ig:[], tt:[], A:null, loadedAt:null, fromCache:false, busy:false, mcp:null, sample:null,
@@ -1434,21 +1461,24 @@ function applyData(d, at, fromCache){
   S.ig = parsePosts(d.values, d.links||{});
   S.tt = parseTikTok(d.ttValues||[], d.ttLinks||{});
   joinPlatforms(S.ig, S.tt);
+  applyFollows(S.ig, S.fol); applyFollows(S.tt, S.fol);
   (d.angles||[]).slice(1).forEach(r=>{ if(r&&r[1]&&r[2]) S.savedKeys.add(String(r[1]).trim()+"|"+String(r[2]).trim()); });
   S.active = parseScoring(d.scoring||[]); S.scoringMissing = d.scoring==null;
   buildW(); recompute();
   S.loadedAt=at; S.fromCache=fromCache;
 }
 function saveCache(){ lsSet(CACHE_KEY,{...S.data, at:S.loadedAt}); }
-function recompute(){ applyMix(); S.A = analyseAll(S.ig, S.tt, new Date(), S.spon, S.model, S.W, {expected:S.showExpected}); }
+function recompute(){ applyOutcome(); S.A = analyseAll(S.ig, S.tt, new Date(), S.spon, S.model, S.W, {expected:S.showExpected}); }
 function seg(attr, cur, opts, label){ return `<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button type="button" data-${attr}="${v}" class="${cur===v?"on":""}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`; }
-const MODE_OPTS = {plat:[["ig","IG"],["tt","TT"],["both","Both"]], model:[["mbs","MBS"]], mix:[["follows","Follows-heavy"],["views","Views-led"]], spon:[["include","Incl"],["exclude","Excl"]]};
-const modeVal = k => ({plat:S.platform, model:S.model, spon:S.spon, mix:S.mix, typ:S.typ, tm:S.tm})[k];
-const OUT_MIXES = {views:{views:50, follows:25, comments:25}, follows:{views:25, follows:50, comments:25}};
-const OUT_DEFAULT = OUT_MIXES.views;
-function applyMix(){ CFG.OUT_W = {...OUT_MIXES[S.mix]}; }
+const MODE_OPTS = {plat:[["ig","IG"],["tt","TT"],["both","Both"]], model:[["mbs","MBS"]], spon:[["include","Incl"],["exclude","Excl"]]};
+const modeVal = k => ({plat:S.platform, model:S.model, spon:S.spon, fol:S.fol, typ:S.typ, tm:S.tm})[k];
+/* v0.8: one outcome mix, fitted by the Model Lab and read from the Before-posting model v2 tab's Outcome row. 60/30/10 if it can't be read. */
+const OUT_FALLBACK = {views:60, follows:30, comments:10};
+function validW(w){ return w&&["views","follows","comments"].every(k=>isFinite(w[k])&&w[k]>=0)&&(w.views+w.follows+w.comments)>0 ? {views:+w.views, follows:+w.follows, comments:+w.comments} : null; }
+const fc = () => { const ig=S.ig.filter(p=>!p.noVideo&&p.title), k=ig.filter(p=>p.followsReal!=null).length, e=ig.filter(p=>p.followsReal==null&&p.followsEst!=null).length; return {known:k, est:e, all:k+e}; };
+function applyOutcome(){ CFG.OUT_W = {...(S.outW||OUT_FALLBACK)}; }
 const mixText = (long) => { const w=CFG.OUT_W; return long?`views ${w.views}%, absolute follows ${w.follows}%, absolute comments ${w.comments}%`:`views ${w.views}%, follows ${w.follows}%, comments ${w.comments}%`; };
-const mixSub = () => `<div class="fsel box msub"><span class="mono">Outcome mix</span>${seg("set-mix",S.mix,MODE_OPTS.mix,"Outcome mix")}</div>`;
+const mixSub = () => { const w=CFG.OUT_W; return `<div class="fsel box msub"><span class="mono">Outcome</span><b style="font-size:13.5px">views ${w.views} · follows ${w.follows} · comments ${w.comments}</b></div>`; };
 function modeBar(){
   const LF={plat:"Platform", model:"Model", spon:"Sponsored"};
   const nm=k=>MODE_OPTS[k].find(x=>x[0]===modeVal(k))[1];
@@ -1478,8 +1508,8 @@ async function runFit(){
   catch(e){
     try{
       const ig=parsePosts(S.data.values,{}), tt=parseTikTok(S.data.ttValues||[],{}); joinPlatforms(ig,tt);
-      CFG.OUT_W={...OUT_DEFAULT};
-      try{ S.fresh = await fitAllSets(ig,tt,()=>new Promise(r=>setTimeout(r,40))); } finally { applyMix(); }
+      applyOutcome();
+      try{ S.fresh = await fitAllSets(ig,tt,()=>new Promise(r=>setTimeout(r,40))); } finally { applyOutcome(); }
     }catch(e2){ S.fitErr="Couldn't work out a new fit: "+(e2?.message||"error"); }
   }
   S.fitBusy=false; render();
@@ -1628,7 +1658,7 @@ async function approveTT(r){
 function modelText(){
   if(false) return "Engagement uses the old model (Instagram's stated Reels signals): watch % 1/6, seconds watched 1/6, sends per reach 1/3, likes per reach 1/3 (no saves or comments), each vs the all-vids median.";
   const w=S.W||{}, d=k=>w[k]?Object.entries(w[k]).map(([m,v])=>`${METRICS[m].label.toLowerCase()} ${v}%`).join(", "):"not set";
-  return `Engagement uses the MBS model: weights fitted to Sonny's own vids to track his outcomes (views 50%, follows 25%, comments 25%, each vs his median; the outcome mix in use is ${mixText()}). IG with skip data: ${d("ig_skip")}. IG without skip data: ${d("ig_noskip")}. TT: ${d("tt")}. Each metric is compared with the all-vids median; a low skip rate scores high.`;
+  return `Engagement uses the MBS model: weights fitted to Sonny's own vids to track his outcomes (${mixText()}, each vs his median). IG with skip data: ${d("ig_skip")}. IG without skip data: ${d("ig_noskip")}. TT: ${d("tt")}. Each metric is compared with the all-vids median; a low skip rate scores high.`;
 }
 function lineKey(f){ return S.model+"|"+f.id+"|"+hashStr(JSON.stringify(f.numbers)); }
 async function fillLines(){
@@ -1788,7 +1818,7 @@ function tabs(cur){
   if(cur==="scoring") return `<div class="sethead"><div><h2>How it works</h2><p class="small-note">Your settings, how scores and calls are worked out, and what the Model Lab found.</p></div></div>`;
   return `<nav class="tabs" aria-label="Views">${TABS.map(([h,l])=>`<a href="#${h}" ${h==="predict"?'class="feat"':""} ${cur===h?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`;
 }
-function soon(keys){ return `<div class="soonrow">${keys.map(k=>`<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>${esc(SOON[k][0])}</b><span>${esc(SOON[k][1])}</span></div>`).join("")}</div>`; }
+function soon(keys){ return `<div class="soonrow">${keys.map(k=>`<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.9</span><b>${esc(SOON[k][0])}</b><span>${esc(SOON[k][1])}</span></div>`).join("")}</div>`; }
 function taskCard(){
   const nIg=checkList().length, nTt=ttTodo().length, n=nIg+nTt; if(!n) return "";
   const what=[nIg?`${nIg} style${nIg===1?"":"s"} to confirm`:"", nTt?`${nTt} TT-only vid${nTt===1?"":"s"} to tag`:""].filter(Boolean).join(", ");
@@ -1891,8 +1921,8 @@ function viewObservations(){
   return tabs("observations")+`<p class="lede hintable" data-q="What counts as an observation?">Things that flipped lately, combinations that go the opposite way from their ingredients, hits and flops that went against their hook's usual result, and groups whose follows and comments tell a different story from their views. Each is against all your vids on the same platform. Tap one for the vids behind it, and mark the ones you already knew so new ones surface.</p>
     ${expSwitch()}${findingsList(true)}${lately()}
     <div class="sech"><h3>Coming next</h3></div>
-    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>Series vs expectation</b><span>Which series still beat what was expected for them this year, not just in 2024.</span></div>
-    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>Prediction misses</b><span>Once 7-day results come in, the Predict calls that were confidently wrong.</span></div>`;
+    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.9</span><b>Series vs expectation</b><span>Which series still beat what was expected for them this year, not just in 2024.</span></div>
+    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.9</span><b>Prediction misses</b><span>Once 7-day results come in, the Predict calls that were confidently wrong.</span></div>`;
 }
 function findingsList(full){
   const A=cur(), F=shownFindings(), hidden=A.findings.filter(f=>S.known.has(f.id)).length;
@@ -2026,7 +2056,7 @@ const effRank=()=>(S.platform==="both"&&S.rankBy==="out")?"reach":rankOpts().som
 function cycBtn(key, label, name){ return `<button type="button" class="cyc fsel" data-cyc="${key}" aria-label="${label}: ${name}. Tap to change."><span class="mono">${label}<span class="lr" aria-hidden="true">‹›</span></span><b>${name}</b></button>`; }
 function ddHtml(attr, label, curKey, opts){
   const open=S.ddOpen===attr, nm=(opts.find(o=>o[0]===curKey)||opts[0])[1];
-  return `<div class="fsel box dd ${open?"open":""}"><button type="button" class="dd-btn" data-dd="${attr}" aria-haspopup="listbox" aria-expanded="${open}"><span class="mono">${label}</span><b>${esc(nm)}</b><span class="chev">${CV}</span></button>${open?`<ul class="dd-list" role="listbox" aria-label="${label}">${opts.map(([k,l])=>`<li><button type="button" role="option" class="${k===curKey?"on":""}" aria-selected="${k===curKey}" data-ddpick="${k}" data-ddattr="${attr}">${esc(l)}<span aria-hidden="true">${k===curKey?"✓":""}</span></button></li>`).join("")}</ul>`:""}</div>`;
+  return `<div class="fsel box dd ${open?"open":""}"><button type="button" class="dd-btn" data-dd="${attr}" aria-haspopup="listbox" aria-expanded="${open}"><span class="mono">${label}</span><b>${esc(nm)}</b><span class="chev">${CV}</span></button>${open?`<ul class="dd-list" role="listbox" aria-label="${label}">${opts.map(([k,l])=>k.startsWith("_")?`<li class="ddh" role="presentation">${esc(l)}</li>`:`<li><button type="button" role="option" class="${k===curKey?"on":""}" aria-selected="${k===curKey}" data-ddpick="${k}" data-ddattr="${attr}">${esc(l)}<span aria-hidden="true">${k===curKey?"✓":""}</span></button></li>`).join("")}</ul>`:""}</div>`;
 }
 const beatTxt = g => { const k=Math.round((g.beatPct||0)*g.n/100); return `${k} of ${g.n} vid${g.n===1?"":"s"} above avg.`; };
 const leanPlain = g => g.lean==null ? (g.nPairs<CFG.LEAN_MIN_PAIRS?"Too few matches to tell":"No clear lean either way") : g.lean>=CFG.LEAN_RATIO?"Leans towards TikTok": g.lean<=1/CFG.LEAN_RATIO?"Leans towards Instagram":"No clear lean either way";
@@ -2169,6 +2199,56 @@ function viewVideos(filter){
     ${rows.length?`<div class="posts">${list}</div>`:`<p class="status">No vids match.</p>`}`;
 }
 
+
+/* ---------- v0.8 Vids: the Sheet's key numbers in one sortable list ---------- */
+const VV_ASC = new Set(["old","skip"]);
+const VV_SORTS = [["_d","Date"],["new","Newest"],["old","Oldest"],["_s","Stats"],["views","Views (organic)"],["total","Views (total)"],["follows","Follows"],["comments","Comments"],["outcome","Outcome (×)"],["skip","Skip %"],["watch","Watch %"],["watchS","Watch time (s)"],["length","Length (s)"]];
+const vvTotal = p => p.platform==="ig" ? (p.total ?? p.views) : p.views;
+const VV_KEY = {new:p=>p.date?+p.date:null, old:p=>p.date?+p.date:null, views:p=>p.views, total:vvTotal, follows:p=>p.follows, comments:p=>cmOf(p), outcome:p=>p.outcome,
+  skip:p=>p.platform==="ig"?p.skip:null, watch:p=>p.watch, watchS:p=>p.watchS, length:p=>p.duration};
+const VV_F = [["series","Series",p=>p.series?sLabel(p.series):""],["hook","Hook angle",p=>p.type?hl(p.type):""],["style","Style",p=>p.format||""],["spon","Sponsored",p=>p.sponsored?"Sponsored":"Not sponsored"]];
+function vvRows(){
+  const P=S.platform, base=P==="tt"?S.tt:P==="ig"?S.ig:[...S.ig,...S.tt];
+  return base.filter(p=>p.title&&!p.noVideo&&!(S.spon==="exclude"&&p.sponsored));
+}
+function vvMsel(key, label, all){
+  const open=S.ddOpen==="vvf-"+key, sel=S.vv.f[key], vals=[...new Set(all)].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const nm=!sel.length?"All":sel.length===1?sel[0]:`${sel.length} picked`;
+  return `<div class="fsel box dd ${open?"open":""}"><button type="button" class="dd-btn" data-dd="vvf-${key}" aria-haspopup="listbox" aria-expanded="${open}"><span class="mono">${label}</span><b>${esc(nm)}</b><span class="chev">${CV}</span></button>${open?`<ul class="dd-list" role="listbox" aria-multiselectable="true" aria-label="${label}">${vals.map(v=>{ const on=sel.includes(v); return `<li><button type="button" role="option" class="${on?"on":""}" aria-selected="${on}" data-vvpick="${esc(key)}|${esc(v)}">${esc(v)}<span aria-hidden="true">${on?"✓":""}</span></button></li>`; }).join("")}</ul>`:""}</div>`;
+}
+const vvFol = p => p.followsReal!=null ? fmtN(p.followsReal) : p.followsEst!=null ? `<span class="est" title="Model Lab estimate, not real data">~${fmtN(p.followsEst)}</span>` : "–";
+const vvSrc = p => p.followsReal==null ? (p.followsEst!=null?"Estimate (Model Lab, not real data)":"Not logged") : ({Exact:"Exact",Rounded:"Rounded (IG export)",Rough:"Rough (band midpoint)"}[p.followsSrc]||"Logged");
+const vvStars = n => n!=null ? `<span class="stars" aria-label="${n} of 5">${"★".repeat(Math.floor(n))}${n%1?"½":""}<i>${"☆".repeat(5-Math.ceil(n))}</i></span> <b>${n}</b>` : `<span class="muted">– <small>(add it in the Sheet's My rating column)</small></span>`;
+function vvDetail(p){
+  const ig=p.platform==="ig", pr=PS.model?predictCall(ig?"ig":"tt", p.series, p.type, p.format, p.fgroup):null;
+  const d=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<div class="vvd"><p class="mono vvh">Stats</p><dl class="vvdl">
+    ${d("Views (organic)",fmtN(p.views))}${d("Views (total)",fmtN(vvTotal(p))+(p.boosted?" · boosted":""))}${d("Likes",fmtN(p.likes))}${d("Comments",fmtN(cmOf(p)))}
+    ${d("Saves",fmtN(p.saves))}${d("Sends",p.shareNote?"–":fmtN(p.shares))}${d("Follows",vvFol(p))}${d("Follows source",esc(vvSrc(p)))}
+    ${ig?d("Skip %",fmtPct(p.skip)):d("Full watch %",fmtPct(p.fullWatch))}${d("Watch %",fmtPct(p.watch))}${d("Watch time",p.watchS!=null?p.watchS.toFixed(1)+"s":"–")}${d("Length",p.duration!=null?Math.round(p.duration)+"s":"–")}
+    ${d("Outcome",fmtX(p.outcome))}${d("Reach",p.reach!=null?fmtN(p.reach):p.reachIsEst&&p.reachUsed?"~"+fmtN(Math.round(p.reachUsed)):"–")}</dl>
+    <p class="mono vvh">Attributes</p><dl class="vvdl">
+    ${d("Series",esc(p.series?sLabel(p.series):"–"))}${d("Format",esc(p.fmt||"–"))}${d("Format group",esc(p.fgroup||"–"))}${d("Hook angle",esc(p.type?hl(p.type):"–"))}
+    ${d("Style",esc(p.format||"–"))}${d("Sponsored",p.sponsored?esc(p.brand||p.sponsorText||"Yes"):"No")}${d("Before-posting call",pr?`${pr.call} · ${pr.conf}`:"–")}${d("My rating",vvStars(p.rating ?? (p.platform==="tt"&&p.ig?p.ig.rating:null)))}</dl>
+    <div class="row" style="margin-top:8px">${p.url?`<a class="golink" href="${esc(p.url)}" target="_blank" rel="noopener">Open on ${ig?"Instagram":"TikTok"} ›</a>`:""}<a class="golink" href="${href(p)}">Go to full breakdown ›</a></div></div>`;
+}
+function viewVids(){
+  const all=vvRows(), F=S.vv.f, q=S.vv.q.trim();
+  let rows=all.filter(p=>VV_F.every(([k,,g])=>!F[k].length||F[k].includes(g(p)))).filter(p=>!q||vidMatch(p,q));
+  const sort=VV_KEY[S.vv.sort]?S.vv.sort:"new", key=VV_KEY[sort], dir=sort==="new"?-1:sort==="old"?1:S.vv.dir;
+  rows.sort((a,b)=>{ const x=key(a), y=key(b); if(x==null&&y==null) return (b.date||0)-(a.date||0); if(x==null) return 1; if(y==null) return -1; return (x-y)*dir || (b.date||0)-(a.date||0); });
+  const both=S.platform==="both", any=Object.values(F).some(a=>a.length)||q;
+  const col=(k,l)=>{ const on=sort===k; return `<button type="button" class="vvc${on?" on":""}" data-vvcol="${k}" aria-label="Sort by ${l}">${l}${on?(S.vv.dir<0?" ↓":" ↑"):""}</button>`; };
+  const list=rows.map(p=>{ const id=p.id, open=S.vv.open.has(id);
+    const meta=[both?(p.platform==="tt"?"TT":"IG"):"", esc(p.dateText), esc(p.series?sLabel(p.series):"One-off"), p.sponsored?"Sponsored":"", p.boosted?"Boosted":""].filter(Boolean).join(" · ");
+    return `<div class="vvr${open?" open":""}"><div class="vvg" data-vvopen="${id}" role="button" tabindex="0" aria-expanded="${open}"><span class="vvt"><b class="q">${esc(p.title)}</b><small>${meta}</small></span>
+      <span class="n">${fmtN(p.views)}</span><span class="n">${vvFol(p)}</span><span class="n">${fmtN(cmOf(p))}</span><span class="n ${p.outcome>1?"up":""}">${p.outcome!=null?p.outcome.toFixed(1)+"×":"–"}</span></div>${open?vvDetail(p):""}</div>`; }).join("");
+  return tabs("vids")+`<div class="toolbar">${ddHtml("vvsort","Sort by",sort,VV_SORTS)}${VV_F.map(([k,l,g])=>vvMsel(k,l,all.map(g))).join("")}</div>
+    <input class="search" id="vvSearch" type="search" placeholder="Search titles, brands, series" value="${esc(S.vv.q)}" autocomplete="off" aria-label="Search vids">
+    <p class="small-note">${rows.length} of ${all.length} ${both?"IG and TT ":""}vids${any?` · <button type="button" class="linkbtn" data-vvclear>Clear filters</button>`:""}. Outcome = ${mixText()}, vs your median${S.fol==="est"?", estimated follows included":""}. Tap a vid for everything else.</p>
+    ${rows.length?`<div class="vv"><div class="vvg vvhd"><span>Vid</span>${col("views","Views")}${col("follows","Fol.")}${col("comments","Com.")}${col("outcome","Out.")}</div>${list}</div>`:`<p class="status">No vids match.</p>`}
+    <p class="small-note" style="margin-top:8px">~ = Model Lab estimate of follows, not real data. Views are organic (boosts left out).</p>`;
+}
 /* Scoring: both models, their weights and fit, and any new MBS fit waiting for approval */
 function wRows(W){ const ks=Object.keys(W).filter(k=>W[k]>0).sort((a,b)=>W[b]-W[a]);
   return ks.map(k=>`<div class="wrow"><span>${esc(METRICS[k].label)}</span><span class="wb"><i style="width:${W[k]}%"></i></span><b>${+W[k].toFixed(1)}%</b></div>`).join(""); }
@@ -2199,8 +2279,10 @@ function viewScoring(){
       return `Calculated by the Model Lab: each vid against what was expected for it when it went out, based on your earlier vids (recent ones count more) and how that series usually does. Then tiered by how much your results normally swing: one step above is a hit, two is viral. ${ln("ig")} ${ln("tt")}`; })()}</p></div>
   <div class="pbox"><span class="mono" style="color:var(--muted);display:block;margin-bottom:6px">Typical means</span>${seg("set-typ",S.typ,[["recent","Last 20 vids"],["all","All vids"]],"Typical means")}
     <p class="small-note" style="margin-top:8px">${S.typ==="all"?"Compares against your all-time median, which includes the 2024 peak.":"Compares against your recent median, so the 2024 peak doesn't make new vids look like flops."} Applies to reach, tiers, outliers and recipes.</p></div>
-  <div class="pbox"><span class="mono" style="color:var(--muted);display:block;margin-bottom:6px">Outcome mix</span>${seg("set-mix",S.mix,MODE_OPTS.mix,"Outcome mix")}
-    <p class="small-note" style="margin-top:8px">${S.mix==="follows"?"Follows-heavy: views 25%, follows 50%, comments 25%.":"Views-led: views 50%, follows 25%, comments 25%. Same mix the Model Lab grades with."} Vids with no follows logged use views and comments only.</p></div>
+  <div class="pbox"><span class="mono" style="color:var(--muted);display:block;margin-bottom:6px">Follows</span>${seg("set-fol",S.fol,[["known","Known"],["est","Known + estimates"]],"Follows")}
+    <p class="small-note" style="margin-top:8px">${S.fol==="est"?`Known + estimates: vids with no real follows use the Model Lab's estimate (typical miss about 1.75×), so all ${fc().all} IG vids count follows.`:`Known: real follows only (exact, plus rounded and rough figures), ${fc().known} IG vids. The ${fc().est} with only an estimate use views and comments.`} Estimates always show greyed with a ~, and never decide a Predict grade.</p></div>
+  <div class="pbox"><details class="qd" open><summary class="hint-toggle">How is outcome worked out?</summary>
+    <p class="small-note">Organic views ${CFG.OUT_W.views}%, follows ${CFG.OUT_W.follows}%, comments ${CFG.OUT_W.comments}%, each against your median. Boosted views never count, and comments asking for a link do. ${S.outSrc==="lab"?`From the Model Lab. On 1 Dec 26 it was fitted to your own best-to-worst ranking of 24 vids, where 60/30/10 agreed better than the old 50/25/25 (0.67 vs 0.61). A refit there shows up here on Refresh.`:`Couldn't read the mix from the Before-posting model v2 tab, so this is the 1 Dec 26 default.`}</p></details></div>
   <div class="pbox"><span class="mono" style="color:var(--muted);display:block;margin-bottom:6px">Sponsored vids</span>${seg("set-spon",S.spon,MODE_OPTS.spon,"Sponsored")}
     <p class="small-note" style="margin-top:8px">${S.spon==="exclude"?"Sponsored vids are left out of every score.":"Sponsored vids count, with a Sponsored pill."}</p></div>
 
@@ -2209,22 +2291,23 @@ function viewScoring(){
       <p class="small-note">${ln("IG",fr.ig,fr.igAge)}. ${ln("TT",fr.tt,fr.ttAge)}. Numbers only update when Windsor pulls new data into the Sheet${fr.stale?`, and it's been over ${CFG.STALE_DAYS} days`:""}. Run a Windsor pull, then tap Refresh.</p></details></div>`; })()}
   <h3 class="ph">How a vid gets scored</h3>
   <div class="pbox hw"><p><b>Reach</b>: organic views against your typical vid on the same platform. Boosted views never count; boosted vids just get a pill.</p>
-    <p><b>Outcome</b>: what visitors and brands can see. Organic views, follows and comments, each against typical, blended by the outcome mix above.</p>
+    <p><b>Outcome</b>: what visitors and brands can see. Organic views, follows and comments, each against typical (${mixText()}).</p>
     <p><b>Engagement</b>: how people reacted (skip rate, watch time, saves, sends), weighted so it lines up with your outcomes. The weights come from the Model Lab:</p>
     ${Object.keys(SETS).map(setBlock).join("")}
-    <p class="small-note">"On new vids" is how well the score ranks vids it wasn't built on: 0 is chance, 1 is perfect. Roughly 0.74 means it catches about 3 of your top 5.</p></div>
+    <p class="small-note">"On new vids" is how well the score ranks vids it wasn't built on: 0 is chance, 1 is perfect. Around 0.7 means it catches about 3 of your top 5.</p></div>
 
   <h3 class="ph">How Predict works</h3>
   <div class="pbox hw">${M?`<p>Before you post, the call multiplies a starting point (IG ${M.f.ig.baseline.toFixed(2)}×, TT ${M.f.tt.baseline.toFixed(2)}×) by what your hook angle and style have done in the past, plus a one-off adjustment if it isn't in a series. TikTok also uses format group and one platform adjustment.</p>
     <p>Series vids are called against all your vids (middle cut-off IG ${M.cut.ig.series.med}×, TT ${M.cut.tt.series.med}×). One-offs are called against your other one-offs only (IG ${M.cut.ig.one.med}×, TT ${M.cut.tt.one.med}×), so they're no longer marked down just for not being a series. Above the middle it's <b>Hit-leaning</b>, otherwise <b>Flop-leaning</b>. Inside the top or bottom fifth it's <b>Confident</b>, otherwise a <b>Toss-up</b>.</p>
     <p>IG: ${esc(M.acc.ig||"–")}. TT: ${esc(M.acc.tt||"–")}. Tested on vids it hadn't seen. Model v2, built ${esc(M.built||"–")}.</p>
     <details class="qd"><summary class="hint-toggle">What does each ingredient do?</summary><p class="small-note" style="margin-bottom:4px">IG</p>${top("ig").map(fRow).join("")}<p class="small-note" style="margin:8px 0 4px">TT</p>${top("tt").map(fRow).join("")}<p class="small-note">1.00× is neutral. Above lifts the call, below drags it.</p></details>`:`<p class="small-note">The Before-posting model v2 tab couldn't be read.</p>`}
-    <p class="small-note">Each logged call is frozen when the card moves to Post, then graded 7 days later on the Model Lab's yardstick (organic views 50%, follows 25%, comments 25%).</p></div>
+    <p class="small-note">Each logged call is frozen when the card moves to Post, then graded 7 days later on the Model Lab's yardstick (${mixText()}, real follows only). Older calls are regraded whenever the mix changes.</p></div>
 
   <h3 class="ph">Behind the scenes: the Model Lab</h3>
-  <div class="pbox hw"><p>A separate project (private GitHub repo, mbs-model-lab) where Claude tests ideas on your data one at a time and only keeps what makes predictions better on vids the model hasn't seen. 145 experiments so far.</p>
+  <div class="pbox hw"><p>A separate project (private GitHub repo, mbs-model-lab) where Claude tests ideas on your data one at a time and only keeps what makes predictions better on vids the model hasn't seen. 178 experiments so far.</p>
     <p><b>What it found</b></p>
     <ul class="hwl"><li>Boosted views skewed everything, so scores now use organic views only.</li>
+      <li>Outcome reweighted to views 60 / follows 30 / comments 10 after you ranked 24 vids best to worst. Splitting it into follow and comment rates, or capping big vids, matched your ranking worse.</li>
       <li>Skip rate is the best reaction signal on IG. Likes and comments added nothing.</li>
       <li>Series is the biggest factor. A recognisable series beats one-off reactive posts, and riding a trending moment hasn't helped.</li>
       <li>The old call marked 85% of one-offs as flops because it compared them with series vids. Judged against other one-offs, it ranks them fine, so that's what Predict does now.</li>
@@ -2234,7 +2317,7 @@ function viewScoring(){
       <li>Recent IG vids really are lower: 15 of the last 20 sit below the median of the 15 before them.</li></ul>
     <p><b>Data it uses</b>: the Posts and TikTok tabs (Windsor pulls), transcripts from Drive, and your tags for series, hook angle, format group and style.</p>
     <p class="small-note">Rerun the lab every ~10 new vids. New weights and multipliers land in the Scoring and Before-posting model v2 tabs, and this app picks them up on Refresh.</p></div>
-  <div class="sech"><h3>Coming next</h3></div>${soon(["history","split"])}`;
+  <div class="sech"><h3>Coming next</h3></div>${soon(["brand","history","split"])}`;
 }
 function viewPost(r, plat){
   const p=(plat==="tt"?S.tt:S.ig).find(x=>x.r===+r);
@@ -2257,7 +2340,7 @@ function viewPost(r, plat){
   const usingMbs = p.platform==="tt" ? !p.noTtFit : S.model==="mbs" && !p.mbsFallback;
   const setName = usingMbs ? SETS[p.set].label : "";
   const engNote = p.noTtFit ? "no TT weights yet" : p.eng==null ? "not enough data" : `${p.set==="ig_noskip"?"no skip data":setName||"MBS"}`;
-  const folSpan = p.follows1k!=null ? `follows per 1k reach (${fmtN(p.follows)} ÷ ${p.reachIsEst?"~":""}${fmtN(p.reachUsed)})${p.followsRatio!=null?` · ${fmtX(p.followsRatio)} avg.`:""}` : isIg?"follows not logged in Posts":"no follows data";
+  const folSpan = p.follows1k!=null ? `follows per 1k reach (${p.followsIsEst?"~":""}${fmtN(p.follows)}${p.followsIsEst?" estimated":""} ÷ ${p.reachIsEst?"~":""}${fmtN(p.reachUsed)})${p.followsRatio!=null?` · ${fmtX(p.followsRatio)} avg.`:""}` : isIg?(p.followsEst!=null?`follows not logged · Model Lab estimate ~${fmtN(p.followsEst)} (not real data)`:"follows not logged in Posts"):"no follows data";
   return head+`<div class="figs">
       <div class="fig"><b>${fmtX(p.reachRatio)}</b><span>reach${p.tier?` <span class="pill t-${p.tier}">${p.tier==="average"?"avg":p.tier}</span>`:""}</span></div>
       <div class="fig"><b>${fmtX(p.outcome)}</b><span>outcome · organic views, follows${p.follows==null?" (not logged)":""} and comments vs avg.</span></div>
@@ -2404,13 +2487,13 @@ function summary(){
   const A=cur(), v=A.vid.length, spon=A.vid.filter(p=>p.sponsored).length, boosted=A.vid.filter(p=>p.boosted).length;
   const mdl=S.platform==="tt"?"mbs":S.model, fit=S.A.fits[S.platform][mdl];
   const labFit=(S.active||{})[S.platform==="tt"?"tt":"ig_skip"]?.fitHeld; const fitTxt = `Score accuracy on new vids <b>${labFit!=null?labFit.toFixed(2):"–"}</b>`;
-  const folN=A.vid.filter(p=>p.follows!=null).length;
+  const folN=A.vid.filter(p=>p.followsReal!=null).length, folE=A.vid.filter(p=>p.followsReal==null&&p.followsEst!=null).length, folGap=v-folN-folE;
   const conf = S.platform==="ig" ? `<b>${A.vid.filter(p=>p.confirmed).length}</b> of ${v} styles confirmed${boosted?` · <b>${boosted}</b> boosted`:""}` : `<b>${A.vid.filter(p=>p.ig).length}</b> matched · <b>${A.vid.filter(p=>p.ttOnly).length}</b> TT only`;
   const org=Math.max(0,v-spon), pct=v?Math.round(100*spon/v):0;
   const isInt=p=>/^integrat/i.test(String(p.sponsorText||"")), integ=A.vid.filter(p=>p.sponsored&&isInt(p)).length, ded=spon-integ;
-  $("#summary").innerHTML=`<div class="statbox ${S.ratioOpen?"ropen":""}">${tog()}<div class="st-head"><div class="st-main"><b>${v}</b><span>${PLF[S.platform]} vids</span></div><span class="st-conf">${fitTxt}<br>${folN<v?`<span class="dled need" aria-hidden="true"></span>`:`<span class="dled done" aria-hidden="true"></span>`}Follows logged <b>${folN}</b> of ${v}${folN<v?` · <span class="miss">${v-folN} to add</span>`:""}</span></div>${S.ratioOpen?`<span class="st-conf">${conf}</span>${tierBar(A.vid,false)}<div class="st-row"><div class="st-lab3"><span>Sponsored <b>${spon}</b></span><span class="mid">${pct}%</span><span><b>${org}</b> organic</span></div><div class="split" role="img" aria-label="${spon} sponsored (${ded} dedicated, ${integ} integrated), ${org} not sponsored, ${pct}% sponsored">${ded?`<i class="s-spon" style="flex:${ded} 0 0"></i>`:""}${integ?`<i class="s-int" style="flex:${integ} 0 0"></i>`:""}${org?`<i class="s-org" style="flex:${org} 0 0"></i>`:""}</div></div>${tierHint}`:""}${scatFold()}</div>`;
+  $("#summary").innerHTML=`<div class="statbox ${S.ratioOpen?"ropen":""}">${tog()}<div class="st-head"><div class="st-main"><b>${v}</b><span>${PLF[S.platform]} vids</span></div><span class="st-conf">${fitTxt}<br>${folGap>0?`<span class="dled need" aria-hidden="true"></span>`:`<span class="dled done" aria-hidden="true"></span>`}Follows logged <b>${folN}</b> of ${v}${folE?` · ${folE} estimated${S.fol==="est"?" (in use)":""}`:""}${folGap>0?` · <span class="miss">${folGap} to add</span>`:""}</span></div>${S.ratioOpen?`<span class="st-conf">${conf}</span>${tierBar(A.vid,false)}<div class="st-row"><div class="st-lab3"><span>Sponsored <b>${spon}</b></span><span class="mid">${pct}%</span><span><b>${org}</b> organic</span></div><div class="split" role="img" aria-label="${spon} sponsored (${ded} dedicated, ${integ} integrated), ${org} not sponsored, ${pct}% sponsored">${ded?`<i class="s-spon" style="flex:${ded} 0 0"></i>`:""}${integ?`<i class="s-int" style="flex:${integ} 0 0"></i>`:""}${org?`<i class="s-org" style="flex:${org} 0 0"></i>`:""}</div></div>${tierHint}`:""}${scatFold()}</div>`;
 }
-const tabOf = h => h.startsWith("predict")?"predict": h.startsWith("breakdown")?"breakdown": h.startsWith("videos")?"videos": ["scoring","angles","recipes","observations"].includes(h)?h: "overview";
+const tabOf = h => h.startsWith("predict")?"predict": h.startsWith("breakdown")?"breakdown": h.startsWith("videos")?"videos": ["scoring","angles","recipes","observations","vids"].includes(h)?h: "overview";
 function dockHtml(h){
   const A=cur(); const n=S.platform==="both"?S.A.both.pairs.length:A.vid.length;
   const nm={plat:PL[S.platform], model:MN[S.model], spon:S.spon==="include"?"Incl":"Excl"};
@@ -2440,7 +2523,7 @@ function setDock(show){ const d=$("#dock"); if(!d) return; d.classList.toggle("s
 const REDIRECT = h => h==="lb"?"breakdown": h.startsWith("lb-")?"breakdown-hook--"+h.slice(3): h==="explore"?"breakdown": h.startsWith("explore-")?"breakdown-"+h.slice(8): h==="outliers"?"videos-hits": null;
 function render(){
   const ae=document.activeElement; let refocus=null;
-  if(ae&&ae.dataset){ for(const k of ["cyc","setPlat","setModel","setSpon","setMix","tog","dd","winhint","tierby"]) if(ae.dataset[k]!==undefined){ refocus=`[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${ae.dataset[k]}"]`; break; } }
+  if(ae&&ae.dataset){ for(const k of ["cyc","setPlat","setModel","setSpon","setFol","tog","dd","winhint","tierby"]) if(ae.dataset[k]!==undefined){ refocus=`[data-${k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())}="${ae.dataset[k]}"]`; break; } }
   summary(); if(!S.A) return;
   const h=location.hash.replace(/^#/,"");
   const red=REDIRECT(h); if(red){ location.replace("#"+red); return; }
@@ -2456,6 +2539,7 @@ function render(){
   else if(h==="angles") html=viewAngles();
   else if(h==="recipes") html=viewRecipes();
   else if(h==="observations") { S.ctx={label:"Observations",tab:"observations"}; html=viewObservations(); }
+  else if(h==="vids") { S.ctx={label:"Vids",tab:"vids"}; html=viewVids(); }
   else if(h==="predict") { S.ctx={label:"Predict",tab:"predict"}; html=viewPredict(); }
   else if(h.startsWith("predict-")) html=viewPredictIdea(decodeURIComponent(h.slice(8)));
   else if(h==="check") html=viewCheck();
@@ -2471,7 +2555,7 @@ function render(){
   try{ updateLed(); }catch(_){}
   const tn=document.querySelector("#main .tabs"); if(tn) tn.scrollLeft=tl;
   decorateHints();
-  if(focusId==="angleIn"||focusId==="vSearch"){ const el=$("#"+focusId); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } }
+  if(focusId==="angleIn"||focusId==="vSearch"||focusId==="vvSearch"){ const el=$("#"+focusId); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } }
   if(refocus){ const el=document.querySelector(refocus); if(el) el.focus({preventScroll:true}); }
   fitSide();
 }
@@ -2512,6 +2596,8 @@ function parseModel(values){
     const a=String(r[0]||"").trim(), b=String(r[1]||"").trim(), c=String(r[2]||"").trim();
     if(!a) return;
     if(a==="Built") { M.built=b; return; }
+    if(a==="Outcome") { const g=k=>{ const x=b.match(new RegExp(k+"\\D{0,12}?(\\d+(?:\\.\\d+)?)\\s*%","i")); return x?parseFloat(x[1]):NaN; };
+      M.outW=validW({views:g("views"), follows:g("follows"), comments:g("comments")}); M.outText=b; return; }
     const m=a.match(/^(IG|TT)\s+(.+)$/); if(!m) return;
     const k=m[1].toLowerCase(), rest=m[2];
     if(rest==="model"){ const n=re=>{ const x=c.match(re); return x?x[1]:null; };
@@ -2571,35 +2657,55 @@ async function readPredict(){
   const gv = range => m.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range},{cache:false}).then(x=>unwrap(x.payload)?.values||[]).catch(()=>null);
   const [mv,pv,lv]=await Promise.all([gv(MODEL_RANGE),gv(PIPE_RANGE),gv(PLOG_RANGE)]);
   PS.model=parseModel(mv); PS.pipe=parsePipe(pv); PS.log=parseLog(lv);
+  /* v0.8: outcome weights come from the Model Lab via the model tab, so a refit reaches the app with no rebuild */
+  const ow=PS.model&&PS.model.outW; S.outSrc = ow ? "lab" : (mv ? "fallback" : S.outSrc||"fallback");
+  if(ow||mv){ const nw=ow||null; if(JSON.stringify(nw)!==JSON.stringify(S.outW)){ S.outW=nw; lsSet(OUTW_KEY,nw); if(S.A) recompute(); } }
   PS.err = !PS.model ? "Couldn't read the Before-posting model v2 tab, so there's no call yet. Check the tab, then tap Refresh." : "";
   PS.hdr = {pipe:(pv&&pv[0])||[], log:(lv&&lv[0])||[]};
   PS.pipe.forEach(c=>{ PS.tried[c.id]=PS.tried[c.id]||{hook:c.hook, format:c.format, fgroup:c.fgroup, series:c.series}; });
   await gradeDue();
 }
+/* v0.8 "Call changed": compared with the last call this viewer saw for the card's saved setup, or its logged call if never seen */
+const seenCalls = () => (S.seen ||= (lsGet(SEEN_KEY)||{}));
+const cardCall = (c,P) => { const s=c.series||(PS.tried[c.id]||{}).series; const pr=predictCall(P,s,c.hook,c.format,c.fgroup); return pr?pr.call:null; };
+function callChange(c,P){
+  const now=cardCall(c,P); if(!now) return null;
+  const k=c.id+"|"+P, seen=seenCalls(), lg=logFor(c.id);
+  const base = seen[k] || (lg&&!lg.posted&&lg.plat===P&&/leaning/i.test(lg.call) ? lg.call : null);
+  if(!base){ seen[k]=now; lsSet(SEEN_KEY,seen); return null; }
+  return base!==now ? base : null;
+}
+function seeCall(c,P){ const now=cardCall(c,P); if(!now) return; const seen=seenCalls(); seen[c.id+"|"+P]=now; lsSet(SEEN_KEY,seen); }
 const ideaCards = () => PS.pipe.filter(c=>!/^(post|later|archived)$/i.test(c.stage)&&!c.parked);
 const logFor = id => PS.log.find(l=>l.id&&l.id===id);
 const normUrl = u => String(u||"").replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
 
-/* lab yardstick: organic views 50 / follows 25 / comments 25 vs medians of vids posted before the model was built */
+/* lab yardstick: the current fitted outcome mix vs medians of vids posted before the model was built.
+   v0.8: always on real follows only, so estimates never decide a Right/Wrong */
 function labGrade(p, call, built, one){
   const bd=parseDate(built)||new Date();
-  const pool=(p.platform==="tt"?S.tt:S.ig).filter(scorable).filter(x=>x.date&&x.date<bd).filter(x=>!one||isOneOff(x.series));
+  const list=p.platform==="tt"?S.tt:S.ig;
+  const pool=list.filter(scorable).filter(x=>x.date&&x.date<bd).filter(x=>!one||isOneOff(x.series));
   if(pool.length<10) return null;
-  const keep=CFG.OUT_W; CFG.OUT_W={views:50, follows:25, comments:25};
+  const est=S.fol==="est"; if(est) applyFollows(list,"known");
   try{ const med=mediansOf(pool), a=outcomeOf(p,med), pm=median(pool.map(x=>outcomeOf(x,med)).filter(x=>x!=null));
     if(a==null||pm==null) return null; return {actual:Math.round(a*100)/100, right:(a>pm)===(call==="Hit-leaning")}; }
-  finally{ CFG.OUT_W=keep; }
+  finally{ if(est) applyFollows(list,"est"); }
 }
 async function gradeDue(){
-  const due=PS.log.filter(l=>l.posted&&!l.actual&&/leaning/i.test(l.call));
+  /* v0.8: every graded call is regraded on the current outcome mix; only changed rows are written */
+  const due=PS.log.filter(l=>l.posted&&/leaning/i.test(l.call)); let flipped=0, changed=0;
   for(const l of due){
     const card=PS.pipe.find(c=>c.id===l.id), u=normUrl(card&&card.url); if(!u) continue;
     const p=(l.plat==="tt"?S.tt:S.ig).find(x=>normUrl(x.url)===u); if(!p||!p.date) continue;
     if((Date.now()-p.date.getTime())/864e5<7) continue;
     const g=labGrade(p,l.call,l.built,isOneOff(l.series)); if(!g) continue;
-    try{ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!M${l.r}:N${l.r}`, values:[[g.actual, g.right?"✓":"✗"]]},{cache:false}); l.actual=String(g.actual); l.right=g.right?"✓":"✗"; }
+    const mark=g.right?"✓":"✗"; if(parseFloat(l.actual)===g.actual&&l.right===mark) continue;
+    const was=l.right;
+    try{ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!M${l.r}:N${l.r}`, values:[[g.actual, mark]]},{cache:false}); l.actual=String(g.actual); l.right=mark; changed++; if(was&&was!==mark) flipped++; }
     catch(e){ PS.err="Couldn't write a 7-day result: "+errText(e,SHEETS); }
   }
+  if(flipped) PS.flipped=(PS.flipped||0)+flipped;
 }
 function hitRate(){
   const g={ig:[0,0],tt:[0,0]}, wait=PS.log.filter(l=>l.posted&&!l.right).length;
@@ -2625,8 +2731,8 @@ function accFold(){
     <p>Scores rank new vids about ${ig!=null?ig.toFixed(2):"–"} on IG and ${tt!=null?tt.toFixed(2):"–"} on TT (0 = chance, 1 = perfect), roughly catching 3 of your top 5.</p>
     ${M?`<p>Before-posting call, IG: ${esc(M.acc.ig||"–")}.</p><p>TT: ${esc(M.acc.tt||"–")}.</p><p class="small-note">From the Model Lab, model v2 built ${esc(M.built||"–")}, tested on vids it hadn't seen.</p>`:""}</details>`;
 }
-function soonV08(){
-  return `<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>More from the Model Lab</b>
+function soonV09(){
+  return `<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.9</span><b>More from the Model Lab</b>
     <span>Opener tags: intro visual and clips at start in the call, once you've scrubbed them.</span><span>Open loops: a view of how your loops do (tracked, not in the call).</span><span>Stance and subject, once every vid is tagged.</span></div>`;
 }
 function selectHtml(key, val, opts, label, ph){
@@ -2641,15 +2747,15 @@ function psPlat(){ return S.platform==="tt"?"tt":"ig"; }
 function rateCard(){
   const {g,wait}=hitRate(), f=([a,b])=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:"0 of 0";
   return `<div class="pbox"><div class="prow"><span class="muted">Real hit rate so far</span><b>IG ${f(g.ig)} · TT ${f(g.tt)}</b></div>
-    <p class="small-note">Expected about ${PS.model&&PS.model.rate.ig||81}% IG, ${PS.model&&PS.model.rate.tt||79}% TT. ${wait?`${wait} waiting on 7-day results. `:""}Graded 7 days after posting, so it may lean slightly toward flop (the lab used lifetime numbers).</p></div>`;
+    <p class="small-note">Expected about ${PS.model&&PS.model.rate.ig||81}% IG, ${PS.model&&PS.model.rate.tt||79}% TT. ${wait?`${wait} waiting on 7-day results. `:""}Graded 7 days after posting on the current outcome mix (${mixText()}), so it may lean slightly toward flop (the lab used lifetime numbers).${PS.flipped?` ${PS.flipped} older grade${PS.flipped===1?"":"s"} changed when regraded on this mix.`:""}</p></div>`;
 }
 function viewPredict(){
   if(PS.err&&!PS.model) return tabs("predict")+`<div class="notice err">${esc(PS.err)}</div>`;
   if(!PS.model) return tabs("predict")+`<p class="small-note"><span class="spin"></span> Reading the model…</p>`;
   const P=psPlat(), L=PS.loose;
   const all=ideaCards(), shown=S.pAll?all:all.slice(0,4);
-  const list=shown.map(c=>{ const t=PS.tried[c.id]||{}, s=c.series||t.series;
-    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook&&hl(t.hook), t.fgroup, t.format].filter(Boolean).join(" · "))}</i></span>${pairPill(P,s,t)}</a>`; }).join("")
+  const list=shown.map(c=>{ const t=PS.tried[c.id]||{}, s=c.series||t.series, ch=callChange(c,P);
+    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook&&hl(t.hook), t.fgroup, t.format].filter(Boolean).join(" · "))}</i>${ch?`<i class="pchg"><span class="cdot" aria-hidden="true"></span>Call changed (was ${esc(ch)})</i>`:""}</span>${pairPill(P,s,t)}</a>`; }).join("")
     +(all.length>4?`<button type="button" class="pidea pmore" data-pall>${S.pAll?"− Show fewer":`+ Show all ${all.length}`}</button>`:"");
   const lp=predictCall(P,L.series,L.hook,L.format,L.fgroup);
   return tabs("predict")+(PS.err?`<div class="notice err">${esc(PS.err)}</div>`:"")+
@@ -2661,7 +2767,7 @@ function viewPredict(){
     ${fgNote(P)}${lp?resultBox(lp, hookSwaps(P,L.series,L.hook,L.format,L.fgroup), "loose")+otherNote(P,L.series,L,lp):""}
     ${lp?`<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-plog="loose" ${PS.busy.has("loose")?"disabled":""}>${PS.busy.has("loose")?'<span class="spin"></span> Logging':"Log prediction"}</button></div>`:""}
   </details>
-  <h3 class="ph">Prediction log</h3>${rateCard()}${accFold()}${soonV08()}`;
+  <h3 class="ph">Prediction log</h3>${rateCard()}${accFold()}${soonV09()}`;
 }
 const fgNote = P => P==="ig" ? `<p class="small-note" style="margin:2px 0 6px">The IG call doesn't use format group (it added nothing there). TT does.</p>` : "";
 function resultBox(pr, swaps, key){
@@ -2675,9 +2781,11 @@ function viewPredictIdea(id){
   const c=PS.pipe.find(x=>x.id===id);
   if(!c) return `<div class="notice">That Pipeline card wasn't found. It may have moved to Post.</div><a class="btn ghost sm" href="#predict">Back to Predict</a>`;
   S.crumbs=[["Predict","predict"],[c.title||c.id]];
+  const was=callChange(c,psPlat()); seeCall(c,psPlat());
   const t=PS.tried[id]||(PS.tried[id]={}), P=psPlat(), s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format,t.fgroup), lg=logFor(id), frozen=lg&&lg.posted;
   const dirty=(t.hook||"")!==(c.hook||"")||(t.format||"")!==(c.format||"")||(t.fgroup||"")!==(c.fgroup||"")||(!c.series&&t.series);
   return `<div class="prow" style="margin-bottom:10px"><h2>${esc(c.title||c.id)}</h2>${pairPill(P,s,t)}</div>
+    ${was?`<div class="notice">The model was refitted, so this call changed from ${esc(was)} to ${esc(pr?pr.call:"–")}.</div>`:""}
     <p class="small-note" style="margin-bottom:10px">${esc(c.id)} · ${esc(c.stage)} · ${PL[P]}</p>
     ${c.series?`<div class="psel locked"><span>Series or one-off</span><b>${esc(sLabel(c.series))}</b></div>`:selectHtml(`card.${id}.series`,t.series||"",seriesOpts(),"Series or one-off")}
     ${selectHtml(`card.${id}.hook`,t.hook||"",hookOpts(),"Hook angle")}${selectHtml(`card.${id}.fgroup`,t.fgroup||"",PS_GROUPS,"Format group")}${selectHtml(`card.${id}.format`,t.format||"",PS_FORMATS,"Style")}
@@ -2787,7 +2895,7 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
     S.open.clear();
     if(k==="tm"){ S.tm=v; lsSet("mbs-pa-tm",v); CFG.TIER_MODE=v; }
     else if(k==="typ"){ S.typ=v; lsSet("mbs-pa-typ",v); CFG.TYPICAL_N=v==="all"?0:20; }
-    else if(k==="plat"){ S.platform=v; lsSet(PLAT_KEY,v); } else if(k==="model"){ S.model=v; lsSet(MODEL_KEY,v); } else if(k==="mix"){ S.mix=v; lsSet(MIX_KEY,v); } else { S.spon=v; lsSet(SPON_KEY,v); }
+    else if(k==="plat"){ S.platform=v; lsSet(PLAT_KEY,v); } else if(k==="model"){ S.model=v; lsSet(MODEL_KEY,v); } else if(k==="fol"){ S.fol=v; lsSet(FOL_KEY,v); applyFollows(S.ig,v); applyFollows(S.tt,v); } else { S.spon=v; lsSet(SPON_KEY,v); }
     recompute(); render(); fillLines();
   }
   const nextOf = k => { const o=MODE_OPTS[k].map(x=>x[0]); return o[(o.indexOf(modeVal(k))+1)%o.length]; };
@@ -2795,6 +2903,10 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
     const t=e.target;
     if(!t.closest("#modal") && t.closest(".st-fold .scatter")){ e.preventDefault(); S.scatModal=true; renderModal(); return; }
     const ht=t.closest("[data-hint-key]"); if(ht){ const k=ht.dataset.hintKey; S.hintsOpen.has(k)?S.hintsOpen.delete(k):S.hintsOpen.add(k); render(); return; }
+    const vp=t.closest("[data-vvpick]"); if(vp){ const d=vp.dataset.vvpick, i0=d.indexOf("|"), g=d.slice(0,i0), v=d.slice(i0+1); const a=S.vv.f[g]; const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); render(); return; }
+    if(t.closest("[data-vvclear]")){ Object.keys(S.vv.f).forEach(k=>S.vv.f[k]=[]); S.vv.q=""; render(); return; }
+    const vc=t.closest("[data-vvcol]"); if(vc){ const k=vc.dataset.vvcol; if(S.vv.sort===k) S.vv.dir=-S.vv.dir; else { S.vv.sort=k; S.vv.dir=VV_ASC.has(k)?1:-1; } render(); return; }
+    const vo=t.closest("[data-vvopen]"); if(vo&&!t.closest("a")){ const k=vo.dataset.vvopen; S.vv.open.has(k)?S.vv.open.delete(k):S.vv.open.add(k); render(); return; }
     const pl=t.closest("[data-plog]"); if(pl){ psLog(pl.dataset.plog); return; }
     const pv=t.closest("[data-psave]"); if(pv){ psSave(pv.dataset.psave); return; }
     const pw=t.closest("[data-pswap]"); if(pw){ psSwap(pw.dataset.pswap); return; }
@@ -2825,11 +2937,12 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
     if(cy&&cy.dataset.cyc==="recmetric"){ S.recMetric=S.recMetric==="out"?"score":"out"; S.recOpen.clear(); render(); return; }
     if(cy&&cy.dataset.cyc==="rank"){ const o=rankOpts().map(x=>x[0]); S.rankBy=o[(o.indexOf(effRank())+1)%o.length]; render(); return; }
     if(cy){ const k=cy.dataset.cyc; setMode(k, nextOf(k)); return; }
-    for(const k of ["plat","model","spon","mix","typ","tm"]){ const b=t.closest(`[data-set-${k}]`); if(b){ const v=b.dataset["set"+k[0].toUpperCase()+k.slice(1)]; if(v!==modeVal(k)) setMode(k,v); return; } }
+    for(const k of ["plat","model","spon","fol","typ","tm"]){ const b=t.closest(`[data-set-${k}]`); if(b){ const v=b.dataset["set"+k[0].toUpperCase()+k.slice(1)]; if(v!==modeVal(k)) setMode(k,v); return; } }
     const dp=t.closest("[data-ddpick]"); if(dp){ S.ddOpen=false; const k=dp.dataset.ddpick;
       if(dp.dataset.ddattr==="factor"){ S.lbFactor=k; const h="#breakdown-"+k; if(location.hash===h) render(); else location.hash=h; }
       else if(dp.dataset.ddattr==="excl"){ S.excl=k; render(); }
       else if(dp.dataset.ddattr==="exclf"){ if(k!==S.exclF){ S.exclF=k; S.excl=""; } render(); }
+      else if(dp.dataset.ddattr==="vvsort"){ S.vv.sort=k; S.vv.dir=VV_ASC.has(k)?1:-1; render(); }
       else { S.vSort=k; render(); } return; }
     if(t.closest("[data-exclclear]")){ S.excl=""; S.exclF=""; render(); return; }
     const dd=t.closest("[data-dd]"); if(dd){ S.ddOpen=S.ddOpen===dd.dataset.dd?false:dd.dataset.dd; render(); return; }
@@ -2852,6 +2965,7 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
     if(t.id==="angleIn") S.angleInput=t.value;
     if(t.dataset?.ps==="loose.title"){ PS.loose.title=t.value; return; }
     if(t.id==="vSearch"){ S.vSearch=t.value; render(); return; }
+    if(t.id==="vvSearch"){ S.vv.q=t.value; render(); return; }
     const tg=t.dataset?.tttags; if(tg){ const pr=S.ttProps[+tg]; if(pr) pr.tags=t.value; }
     const r=t.dataset?.dur; if(r){ const p=S.ig.find(x=>x.r===+r); if(p){ const v=parseInt(t.value,10); const d=draftFor(p); d.duration = v>0?v:null; const b=document.querySelector(`[data-confirm="${r}"]`); if(b) b.disabled=!draftOk(d); } }
     const cr=t.dataset?.cvar; if(cr){ const p=S.ig.find(x=>x.r===+cr); if(p){ const d=draftFor(p); d.variant=t.value.trim(); document.querySelectorAll(`[data-set^="${cr}|variant|"]`).forEach(b=>b.classList.remove("on")); const b=document.querySelector(`[data-confirm="${cr}"]`); if(b) b.disabled=!draftOk(d); } }
@@ -2860,6 +2974,7 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
   document.addEventListener("submit", e=>{ if(e.target.id==="angleForm"){ e.preventDefault(); genAngles(); }
     if(e.target.id==="findForm"){ e.preventDefault(); S.vSearch=($("#findIn")?.value||"").trim(); location.hash="#videos"; } });
   document.addEventListener("keydown",e=>{
+    if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("[data-vvopen]")){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click",{bubbles:true})); return; }
     if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("#modal .sd")){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click",{bubbles:true})); return; }
     if(e.key==="Escape"){ if(S.scatModal){ S.scatModal=false; renderModal(); } if(S.ddOpen){ S.ddOpen=false; render(); } }
   });
