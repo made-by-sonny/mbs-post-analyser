@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<!-- legacy: reads the Posts columns as they were before the 30 Nov 26 cleanup; use Post Analyser v0.7.x -->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBS Post Analyser v0.3.28 [legacy]</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Research Desk family. Reels Analyser > tab > group > post. One headline per finding; evidence hidden until tapped. */
+:root{
+  --paper:#F3F4F0; --card:#FFFFFF; --ink:#14171A; --ink2:#3B4147; --muted:#676E76; --line:#D6D9D2; --line2:#E7E9E3;
+  --hi:#FFD60A; --hi-ink:#14171A; --hi-soft:#FFF5BF;
+  --ok:#1B7A4C; --mid:#9A6700; --bad:#C2341D;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:8px; --shadow:0 12px 32px -18px rgba(0,0,0,.4); color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0F1113;--card:#171A1D;--ink:#ECEEE9;--ink2:#C2C7CC;--muted:#8B939B;--line:#2B3035;--line2:#202428;--hi-soft:#39330F;--ok:#4DBB84;--mid:#E2A93A;--bad:#F26B50;--shadow:0 14px 36px -16px rgba(0,0,0,.9);color-scheme:dark}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:2px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.status{color:var(--muted)}
+.wrap{max-width:900px;margin:0 auto;padding:18px 16px 120px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none}
+.brand h1{font-size:28px}
+.brand .mono{background:var(--hi);color:var(--hi-ink);padding:2px 7px;border-radius:3px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;color:var(--muted);margin:4px 0 14px;font-family:var(--mono);font-size:11.5px;letter-spacing:.03em}
+.crumbs a{color:var(--ink2);text-decoration:none;border-bottom:1px solid var(--line)}
+.crumbs b{color:var(--ink);font-weight:500}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:var(--r);padding:9px 15px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.hi{background:var(--hi);border-color:var(--hi);color:var(--hi-ink)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn.xs{padding:3px 9px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:default}
+.notice{border:1px dashed var(--line);border-radius:var(--r);padding:12px 14px;color:var(--ink2);background:var(--card);margin-bottom:14px;font-size:14px}
+.notice.err{border:1px solid var(--bad);border-left:5px solid var(--bad)}
+.notice b{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--ink2);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.pill.small{border-color:var(--mid);color:var(--mid)}
+.pill.spon{border-color:var(--hi);background:var(--hi);color:var(--hi-ink)}
+.pill.hit{border-color:var(--ok);color:var(--ok)}
+.pill.flop{border-color:var(--bad);color:var(--bad)}
+.counts{display:flex;gap:4px 14px;flex-wrap:wrap;color:var(--ink2);font-size:13.5px}
+.counts b{font-family:var(--display);font-size:18px;color:var(--ink);margin-right:3px;font-variant-numeric:tabular-nums}
+.fresh{color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.03em}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:14px -16px 16px;padding:0 16px;scrollbar-width:none;position:sticky;top:0;background:var(--paper);z-index:5}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{padding:12px 12px 9px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:4px solid transparent;white-space:nowrap;text-decoration:none}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--hi)}
+.tabs .cta-tab{margin-left:auto;align-self:center;border:0;background:var(--hi);color:var(--hi-ink);border-radius:999px;padding:6px 14px;margin-top:4px;margin-bottom:4px}
+.tabs .cta-tab[aria-current=page]{outline:2px solid var(--ink)}
+.task{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;background:var(--hi-soft);border:1px solid var(--hi);border-left:5px solid var(--hi);border-radius:var(--r);padding:10px 14px;margin:12px 0 0}
+.task b{display:block;font-family:var(--display);font-size:18px}
+.task span{color:var(--ink2);font-size:13px}
+.lb.norank a{grid-template-columns:minmax(0,1fr) auto}
+.badge{display:inline-block;background:var(--bad);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-family:var(--mono);margin-right:2px}
+.lede{max-width:66ch;color:var(--ink2);margin:0 0 14px;font-size:14px}
+.small-note{color:var(--muted);font-size:12.5px;margin:6px 0}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:var(--r);font-size:14px;z-index:95;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+
+/* findings */
+.fnds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fnd{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:var(--r)}
+.fnd>button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px 14px}
+.fnd>button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.fnd .kind{color:var(--muted);display:block;margin-bottom:3px}
+.fnd .hd{font-family:var(--display);font-weight:800;font-size:19px;line-height:1.2;display:block}
+.fnd .ln{display:block;color:var(--ink2);font-size:14px;margin-top:5px}
+.fnd .ln.muted{color:var(--muted)}
+.fnd .ev{display:none;padding:0 14px 14px}
+.fnd.open{background:var(--hi-soft)}
+.fnd.open .ev{display:block}
+
+/* lists */
+.lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lb a{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;text-decoration:none}
+.lb a:hover{border-color:var(--ink)}
+.lb .rk{font-family:var(--display);font-weight:800;font-size:22px;color:var(--muted);text-align:center}
+.lb li:first-child .rk{color:var(--hi-ink);background:var(--hi);border-radius:6px}
+.lb .nm{font-family:var(--display);font-weight:800;font-size:19px;line-height:1.15}
+.lb .hl{color:var(--ink2);font-size:13.5px;margin-top:2px}
+.lb .sc{text-align:right}
+.lb .sc b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums;display:block;line-height:1}
+.lb .sc span{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.meter{grid-column:2/-1;height:6px;background:var(--line2);border-radius:3px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:3px}
+.meter s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--bad)}
+.legend{color:var(--muted);font-size:12.5px;margin-top:10px;display:flex;gap:6px 14px;flex-wrap:wrap}
+.legend s{display:inline-block;width:2px;height:12px;background:var(--bad);vertical-align:-2px;margin-right:4px}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fchip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;text-decoration:none;background:var(--card)}
+.fchip[aria-current=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.thead h2{font-size:clamp(28px,6vw,46px)}
+.thead .sub{color:var(--ink2);margin:8px 0 12px;font-size:15px;max-width:66ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:8px}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.fig b{font-family:var(--display);font-size:22px;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig span{font-size:12.5px;color:var(--ink2);display:block}
+.sech{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:1px solid var(--ink);padding-bottom:6px;margin:22px 0 10px}
+.sech h3{font-size:20px}
+.sech h3 small{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.sech .hint{color:var(--muted);font-size:12.5px}
+.trend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trend>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;font-family:var(--display);font-size:20px;font-weight:800}
+.trend .mono{display:block;color:var(--muted);font-family:var(--mono);font-weight:400}
+.trend small{font-family:var(--body);font-size:12.5px;font-weight:400;color:var(--ink2)}
+.trend .few{color:var(--mid)}
+.posts{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 12px;align-items:center;border-bottom:1px solid var(--line2);text-decoration:none}
+.prow:last-child{border-bottom:0}
+.prow:hover{background:var(--hi-soft)}
+.q{font-weight:600;font-size:14.5px;line-height:1.35}
+.m{color:var(--muted);font-size:12px;font-family:var(--mono);margin-top:2px;display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}
+.ws{font-family:var(--display);font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right}
+.ws.up{color:var(--ok)} .ws.down{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.chip{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12.5px;font-weight:600;background:var(--card)}
+.chip i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.chip em{color:var(--muted);font-style:normal}
+.olist{display:flex;flex-direction:column;gap:8px}
+.orow{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.orow .ot{text-decoration:none;display:flex;flex-direction:column}
+.orow .chips{grid-column:1/-1;margin:6px 0 0}
+.ox{font-family:var(--display);font-size:22px;font-weight:800}
+.ox[class*=" t-"]{color:var(--c)}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:8px 0}
+.dl div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.dl dt{color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.dl dd{margin:0;font-weight:600;font-size:13.5px}
+/* baseline toggle */
+.basebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px}
+.basebar .mono{color:var(--muted)}
+.basebar .hint{color:var(--muted);font-size:12.5px;flex-basis:100%}
+/* mode controls (compare with, sponsored) look different from the filter chips below them */
+.basebar{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;gap:8px 16px}
+.basebar .seg{gap:0;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden}
+.basebar .seg button{border:0;border-radius:0;background:transparent;padding:5px 12px}
+.basebar .seg button.on{background:var(--hi);color:var(--hi-ink)}
+/* each explainer is collapsed behind its own small Hint toggle */
+.hint-body[hidden]{display:none !important}
+.hint-toggle{border:0;background:none;color:var(--muted);font:500 11.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:6px 2px;margin:0 0 4px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.hint-toggle[aria-expanded=true]{color:var(--ink)}
+.basebar .hint-toggle{margin:0 0 0 auto}
+/* headline stats: total videos, with hits / typical / flops as a split of that total */
+.statbox{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:2px 0 6px}
+.st-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+.st-conf{font-size:12.5px;color:var(--muted)}
+.st-conf b{color:var(--ink);font-variant-numeric:tabular-nums}
+.st-lab{display:flex;justify-content:space-between;gap:10px;font:500 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.st-lab b{color:var(--ink);font-variant-numeric:tabular-nums}
+.s-poor{background:var(--t-poor)}
+.s-average{background:var(--t-avg)}
+.s-viral{background:var(--t-viral)}
+.s-spon{background:var(--ink)}
+.s-org{background:var(--line2)}
+/* the to-do banner sits above everything and clears when the work is done */
+.task{background:var(--ink);color:var(--paper);border:0;border-radius:var(--r);padding:12px 14px;margin:0 0 14px}
+.task span{color:var(--paper);opacity:.75}
+.st-main{display:flex;align-items:baseline;gap:8px}
+.st-main b{font-family:var(--display);font-size:36px;line-height:1;font-variant-numeric:tabular-nums}
+.st-main span{font-size:12.5px;color:var(--ink2)}
+.split{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
+.split i{display:block;min-width:3px}
+/* five tiers on one red to green scale: flop, poor, avg, hit, viral */
+:root{--t-flop:#C2341D;--t-poor:#E08A2E;--t-avg:#A9AFB5;--t-hit:#3C9A64;--t-viral:#0F5F38}
+@media (prefers-color-scheme:dark){:root{--t-flop:#F26B50;--t-poor:#EE9A3C;--t-avg:#6B747D;--t-hit:#45B07A;--t-viral:#7BE8AE}}
+.t-flop{--c:var(--t-flop)}.t-poor{--c:var(--t-poor)}.t-average{--c:var(--t-avg)}.t-hit{--c:var(--t-hit)}.t-viral{--c:var(--t-viral)}
+.s-flop{background:var(--t-flop)}
+.s-hit{background:var(--t-hit)}
+.s-mid{background:var(--line)}
+.pill[class*=" t-"]{border-color:var(--c);color:var(--ink)}
+.pill[class*=" t-"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--c)}
+.st-key{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:7px;font-size:13px;color:var(--ink2)}
+.st-key b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.st-extra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line2);padding-top:8px}
+.st-extra b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:420px){.statbox{grid-template-columns:1fr}}
+/* check cards: a fixed, even grid so the fields line up on a phone */
+.clist .crow{grid-template-columns:1fr 1fr;gap:12px;align-items:start;padding:14px}
+.clist .crow>.ch{order:0;grid-column:1/-1}
+.clist .crow>.cg:nth-child(2){order:1}
+.clist .crow>.cg:nth-child(6){order:2}
+.clist .crow>.cg:nth-child(5){order:3}
+.clist .crow>.cg.varbtn{order:4}
+.clist .crow>.cg:nth-child(3){order:5;grid-column:1/-1}
+.clist .crow>.cg.varopen{order:6;grid-column:1/-1}
+.clist .crow>.btn{order:7;grid-column:1/-1;justify-content:center;padding:12px}
+.clist .crow .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.clist .crow .seg button{padding:10px 6px;font-size:13.5px;text-align:center}
+.clist .crow .cg input.num{width:100%;height:42px}
+.clist .crow .step{justify-content:space-between;gap:6px}
+.clist .crow .step button{width:48px;height:42px;font-size:18px}
+.clist .crow .step b{flex:1;text-align:center}
+.clist .crow .cg.varbtn .btn{width:100%;justify-content:center;height:42px}
+@media(min-width:720px){.clist .crow{grid-template-columns:repeat(4,1fr)}.clist .crow>.cg:nth-child(3) .seg{grid-template-columns:repeat(4,1fr)}}
+/* check list */
+.clist{display:flex;flex-direction:column;gap:8px}
+.crow{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.crow .ch{grid-column:1/-1;display:flex;flex-direction:column}
+.crow .ch a{text-decoration:none}
+.cg label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;gap:3px}
+.seg button{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:5px 9px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.step{display:flex;align-items:center;gap:8px}
+.step button{border:1px solid var(--line);background:var(--paper);border-radius:6px;width:32px;height:30px;font-size:16px;font-weight:700}
+.cg input.num{width:90px;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:5px 8px;font-size:14px}
+@media(pointer:coarse){.cg input.num{font-size:16px}}
+.step b{font-family:var(--display);font-size:18px;min-width:30px;text-align:center}
+/* angles */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.panel label{display:block;font-weight:600;font-size:13.5px;margin-bottom:6px}
+.inrow{display:flex;gap:8px;flex-wrap:wrap}
+.inrow input{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:var(--r);padding:10px 12px;font-size:15px}
+.angles{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
+.angles li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:var(--r);padding:9px 12px}
+.angles li.saved{border-left-color:var(--ok)}
+.angles .tx{font-weight:600;font-size:15px;line-height:1.35}
+.angles .why{color:var(--ink2);font-size:13px;margin-top:3px}
+.angles .m a{font-family:var(--mono);font-size:11px;color:var(--ink2)}
+@media(pointer:coarse){.inrow input{font-size:16px}}
+@media(max-width:520px){.brand .mono{display:none}.lb .nm{font-size:17px}.lb a{grid-template-columns:28px minmax(0,1fr) auto;gap:4px 8px}.fnd .hd{font-size:17px}.trend>div{font-size:17px}}
+/* v0.3: reach + resonance cells, platform pills, scatter */
+.pill.boost{border-color:var(--ink2);border-style:dashed;color:var(--ink)}
+.pill.cut{border-color:var(--mid);color:var(--mid)}
+.pill.plat{border-color:var(--ink);color:var(--ink);font-weight:500}
+.pill.div{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.lb a .sc2,.lb a .sc4{grid-column:auto}
+.sc2{display:flex;gap:12px;text-align:right}
+.sc2>span{display:flex;flex-direction:column;align-items:flex-end;min-width:54px}
+.sc2 b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums;line-height:1}
+.sc2 i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.sc4{display:grid;grid-template-columns:auto auto auto;gap:1px 10px;align-items:baseline;text-align:right}
+.sc4 i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sc4 .pl{font-family:var(--mono);font-size:10.5px;color:var(--ink2);text-align:left}
+.sc4 b{font-family:var(--display);font-size:17px;font-variant-numeric:tabular-nums;line-height:1.1}
+.ws2{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.ws2 b{font-family:var(--display);font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.ws2 b.up{color:var(--ok)} .ws2 b.down{color:var(--muted)}
+.ws2 small{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.dv{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.dv a{flex:1;display:flex;justify-content:space-between;align-items:baseline;border:1px solid var(--line);border-radius:6px;padding:6px 10px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:18px;min-height:40px}
+.dv a i{font-style:normal;font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--muted);text-transform:uppercase}
+.scatter{margin:4px 0 6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 8px 6px}
+.scatter svg{display:block;width:100%;height:auto;overflow:visible}
+.scatter .grid{stroke:var(--line2);stroke-width:1}
+.scatter .one{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3}
+.scatter .ax{fill:var(--muted);font:9px var(--mono)}
+.scatter .qc{fill:var(--muted);font:600 9.5px var(--body);letter-spacing:.02em}
+.scatter .tap{fill:transparent}
+.scatter a:hover .tap,.scatter a:focus .tap{fill:var(--hi);fill-opacity:.35}
+.scatter circle:not(.tap),.scatter rect{stroke:var(--card);stroke-width:1.2}
+.scatter figcaption{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--muted);font-size:12px;margin-top:4px}
+.trow{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.trow .ch{display:flex;flex-direction:column}
+.trow .ch a{text-decoration:none}
+.trow select{width:100%;height:42px;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:5px 8px;font:inherit;font-size:15px;color:inherit}
+.trow .btn{justify-content:center;padding:12px}
+.hookq{font-style:italic;color:var(--ink2);font-size:14px}
+.basebar .seg button{min-height:32px}
+.fchip{cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:inherit}
+.fchip small{font-family:var(--mono);font-weight:400;margin-left:3px}
+#stale .notice{margin-bottom:10px}
+@media(max-width:520px){.sc2{gap:8px}.sc2>span{min-width:44px}.sc2 b{font-size:17px}.sc4 b{font-size:15px}.lb.both a{grid-template-columns:28px minmax(0,1fr)}.lb.both.norank a{grid-template-columns:minmax(0,1fr)}.lb.both .sc4{grid-column:1/-1;justify-content:end}}
+.basebar .mg{display:flex;flex-direction:column;gap:4px}
+.basebar .mg .mono{font-size:10px}
+/* v0.3.1: clearer tier colours. Blue-grey average; hit is a fresh green, viral a deep teal */
+:root{--t-avg:#8A9BB4;--t-hit:#58B368;--t-viral:#0B6F6A}
+@media (prefers-color-scheme:dark){:root{--t-avg:#7487A3;--t-hit:#6CC77B;--t-viral:#35D6C8}}
+/* v0.3.2: pinker flop and poor so they sit better with the green and blue-grey */
+:root{--t-flop:#D2405C;--t-poor:#EE8068}
+@media (prefers-color-scheme:dark){:root{--t-flop:#F0708A;--t-poor:#F5A088}}
+/* v0.3.3: mode bar above the stats, one-line tier key, two-line headline */
+.modebar{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px;margin:0 0 12px}
+.mb-top{display:flex;gap:6px;align-items:stretch}
+.mb-cyc{display:flex;gap:6px;flex:1;min-width:0}
+.modebar .mono{color:var(--muted);font-size:10px}
+.cyc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px solid var(--ink);border-radius:7px;background:var(--hi);color:var(--hi-ink);padding:6px 8px;min-height:46px;text-align:left}
+.cyc .mono{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:9.5px;color:var(--hi-ink);opacity:.7}
+.cyc b{font-size:13.5px;font-weight:700;line-height:1.1;white-space:nowrap}
+.mb-x{flex:0 0 42px;border:1.5px solid var(--line);background:transparent;border-radius:7px;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.mb-x span{display:inline-block;transition:transform .15s}
+.modebar.open .mb-x span{transform:rotate(180deg)}
+.mb-full{display:none;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}
+.modebar.open .mb-full{display:flex}
+.modebar .mg{display:flex;flex-direction:column;gap:4px}
+.modebar .seg{gap:0;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;flex-wrap:nowrap}
+.modebar .seg button{border:0;border-radius:0;background:transparent;padding:5px 12px;min-height:34px}
+.modebar .seg button.on{background:var(--hi);color:var(--hi-ink)}
+.modebar .hint{flex-basis:100%;color:var(--muted);font-size:12.5px}
+.modebar .hint-toggle{margin:0 0 0 auto}
+@media(min-width:561px){.mb-top{display:none}.mb-full{display:flex;margin-top:0;padding-top:0;border-top:0}}
+.st-head{flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:2px}
+.st-key{flex-wrap:nowrap;justify-content:space-between;gap:0 6px;font-size:12.5px;white-space:nowrap}
+.st-key .dot{width:8px;height:8px;margin-right:4px}
+@media(max-width:380px){.st-key{font-size:11.5px;gap:0 4px}.st-key .dot{width:7px;height:7px;margin-right:3px}}
+/* v0.3.4: calmer switches, collapsible stats, crumbs under header */
+.cyc{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.cyc .mono{color:var(--muted);opacity:1}
+.cyc:active{background:var(--line2)}
+.modebar .seg{border-color:var(--line)}
+.modebar .seg button.on{background:var(--ink);color:var(--card)}
+#crumbs .crumbs{margin:2px 0 12px}
+.statbox{position:relative}
+.st-tog,.fold-btn{background:transparent;border:0;color:var(--ink2);cursor:pointer}
+.st-tog{position:absolute;top:6px;right:6px;width:36px;height:36px;font-size:18px;line-height:1;border-radius:7px}
+.st-tog span,.fold-btn .chev{display:inline-block;transition:transform .15s}
+.st-tog[aria-expanded="false"] span{transform:rotate(-90deg)}
+.st-fold{border-top:1px solid var(--line2);margin:0 -14px -12px;padding:0 14px}
+.fold-btn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:16px}
+.fold-btn .mono{color:var(--ink);font-size:11px}
+.st-fold.open .chev{transform:rotate(180deg)}
+.st-fold .scatter{margin-top:0}
+.st-fold .small-note{margin-bottom:10px}
+/* v0.3.8 */
+.st-tog[aria-expanded="false"] span{transform:none}
+.st-tog[aria-expanded="true"] span{transform:rotate(180deg)}
+.hint-toggle{display:block;align-self:flex-start;text-align:left;margin-left:0!important}
+.modebar .hint-toggle{margin:0!important}
+#fresh .fresh{font-size:10.5px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-2px 0 6px}
+.meter{grid-column:1/-1!important;height:10px;border-radius:5px;overflow:visible;margin-top:4px}
+.meter i{border-radius:5px}
+.meter s{top:-4px;bottom:-4px;width:3px;border-radius:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin:4px 0 14px}
+.fsel{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fsel .mono{color:var(--muted);font-size:10px}
+.selw{position:relative;display:block}
+.selw select{appearance:none;-webkit-appearance:none;font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:7px;padding:7px 34px 7px 12px;min-height:38px;min-width:150px}
+.selw:after{content:"⌄";position:absolute;right:12px;top:50%;transform:translateY(-62%);pointer-events:none;color:var(--ink2)}
+.fsel .seg{gap:0;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;flex-wrap:nowrap}
+.fsel .seg button{border:0;border-radius:0;background:transparent;min-height:38px;padding:5px 12px}
+.fsel .seg button.on{background:var(--ink);color:var(--card)}
+.scatter .ttl{fill:var(--muted);font-size:9.5px}
+#dock{position:fixed;left:0;right:0;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);transform:translateY(-104%);transition:transform .2s ease;pointer-events:none}
+#dock.show{transform:none;pointer-events:auto}
+.dk-in{max-width:900px;margin:0 auto;padding:6px 16px 8px}
+.dk-r1{display:flex;align-items:baseline;gap:10px;min-width:0}
+.dk-r1 b{font-family:var(--display);font-size:14px;white-space:nowrap}
+.dk-v{flex:1;min-width:0;color:var(--muted);font:500 11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-n{font:600 11px var(--mono);white-space:nowrap}
+.dk-r2{display:flex;gap:6px;margin-top:5px}
+.dk-b{flex:1 1 0;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:4px 8px;min-height:30px;font-size:12.5px}
+.dk-b i{font:500 9px var(--mono);text-transform:uppercase;color:var(--muted);font-style:normal}
+.dk-b b{font-weight:700;white-space:nowrap}
+.tabs{top:var(--dock-h,0px);transition:top .2s ease}
+/* v0.3.9 */
+.cyc .lr{letter-spacing:1px;font-size:12px;opacity:.9}
+.toolbar{align-items:stretch;gap:8px}
+.toolbar>*{flex:1 1 0;min-width:0}
+.fsel.box{border:1.5px solid var(--line);border-radius:7px;background:var(--card);padding:6px 8px;min-height:46px;gap:2px;position:relative;justify-content:flex-start}
+.fsel.box .selw select{border:0;background:transparent;padding:0 22px 0 0;min-height:0;min-width:0;width:100%;font-size:13.5px;line-height:1.1;outline-offset:6px}
+.fsel.box .selw:after{right:2px;top:46%}
+.fsel.cyc{border:1.5px solid var(--line)}
+.sc1{display:flex;flex-direction:column;align-items:flex-end;min-width:64px;text-align:right}
+.sc1 b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums;line-height:1}
+.sc1 i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.lb .hl{display:block}
+.lb.both a{grid-template-columns:34px minmax(0,1fr) auto}
+.lb.both.norank a{grid-template-columns:minmax(0,1fr) auto}
+.st-conf{display:block;font-size:12.5px;color:var(--muted)}
+/* collapse arrows share one column: centre 26px from the card edge */
+.mb-x{flex:0 0 36px}
+.st-tog{right:8px;width:36px}
+.fold-btn .chev{width:36px;text-align:center;margin-right:-6px}
+.cyc .mono{white-space:nowrap}
+.cyc .lr{letter-spacing:0;font-size:13px;line-height:1;margin-left:4px}
+/* v0.3.10 */
+.tabs{position:static!important;top:auto!important}
+.dk-in .tabs{margin:2px -16px 0;padding:0 16px;border-bottom:0}
+.dk-in .tabs a{padding:7px 10px 5px;font-size:13px;border-bottom-width:3px}
+.dk-in .tabs .cta-tab{padding:4px 12px;margin:3px 0}
+.mb-x{border:0!important;background:transparent!important}
+.dd{position:relative}
+.dd-btn{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;width:100%;cursor:pointer;position:relative;padding-right:22px}
+.dd-btn:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+.dd-btn b{font-size:13.5px;font-weight:700;line-height:1.1}
+.dd-btn .chev{position:absolute;right:0;top:50%;transform:translateY(-50%);color:var(--ink2);transition:transform .15s}
+.dd.open .dd-btn .chev{transform:translateY(-50%) rotate(180deg)}
+.dd-list{position:absolute;z-index:25;left:-1.5px;top:calc(100% + 6px);min-width:calc(100% + 3px);width:max-content;max-width:min(300px,86vw);max-height:min(60vh,420px);overflow:auto;margin:0;padding:4px;list-style:none;background:var(--card);border:1.5px solid var(--ink);border-radius:var(--r);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.dd-list button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;color:var(--ink)}
+.dd-list button:hover,.dd-list button:focus-visible{background:var(--line2)}
+.dd-list button.on{background:var(--ink);color:var(--card)}
+.fold-tools{display:flex;justify-content:flex-end;margin:-2px 0 4px}
+.xbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:4px 10px;min-height:30px;cursor:pointer;font-size:14px}
+.xbtn .mono{font-size:10px;color:var(--muted)}
+#modal.open{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
+#modal .scrim{position:absolute;inset:0;background:rgba(10,12,14,.62)}
+.mcard{position:relative;background:var(--card);border:1.5px solid var(--ink);border-radius:var(--r);max-width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.35)}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line2)}
+.mhead .mono{font-size:11px;color:var(--ink)}
+.mx{border:0;background:transparent;color:var(--ink2);width:36px;height:36px;border-radius:7px;font-size:16px;cursor:pointer}
+.mx:hover{background:var(--line2)}
+.mbody{padding:6px 10px 0;overflow:auto;display:flex;justify-content:center}
+.mbody .scatter{margin:0}
+.mkey{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 14px 12px;font-size:12.5px;color:var(--ink2)}
+.mkey .mnote{margin-left:auto;color:var(--muted);font-size:12px}
+.dk-in{padding-bottom:0}
+/* v0.3.11 */
+.cv{display:block}
+.mb-x,.st-tog{display:flex;align-items:center;justify-content:center}
+.st-tog{top:12px;font-size:0}
+.st-tog[aria-expanded="false"] .cv{transform:none}
+.st-tog[aria-expanded="true"] .cv{transform:rotate(180deg)}
+.mb-x .cv{transition:transform .15s}.modebar.open .mb-x .cv{transform:rotate(180deg)}
+.fold-btn .chev{display:flex;align-items:center;justify-content:center;width:36px;height:24px;margin-right:-6px;transform:none}
+.fold-btn .chev .cv{transition:transform .15s}
+.st-fold.open .fold-btn .chev{transform:none}
+.st-fold.open .fold-btn .chev .cv{transform:rotate(180deg)}
+.dd-btn .chev{display:flex;align-items:center;transform:translateY(-50%)}
+.dd.open .dd-btn .chev{transform:translateY(-50%) rotate(180deg)}
+.st-fold .scatter{cursor:zoom-in}
+.toolbar .fsel.box,.toolbar .cyc.fsel{min-height:40px;padding-top:5px;padding-bottom:5px}
+.dd-list button{padding:7px 12px}
+.dd-list{padding:3px}
+.dk-in .tabs{gap:12px}
+.dk-in .tabs a{padding:7px 14px 5px}
+.dk-fresh{align-self:center;white-space:nowrap;font:500 10.5px var(--mono);color:var(--muted);padding:0 4px 0 18px;margin-left:12px}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:36px;padding-top:12px;border-top:1px solid var(--line);font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.foot span:last-child{text-transform:none}
+/* v0.3.12 */
+.mcard{width:min(calc(100vw - 24px),1200px);height:min(calc(100dvh - 24px),860px);max-height:none}
+.mbody{position:relative;flex:1;min-height:0;overflow:hidden;padding:0;display:block}
+.mbody .scatter{margin:0;display:block}
+.mbody .scatter svg{display:block}
+.sd{cursor:pointer;outline:none}
+.sd.sel circle:not(.tap),.sd.sel rect{stroke:var(--ink);stroke-width:2.5}
+.sd:focus-visible circle:not(.tap),.sd:focus-visible rect{stroke:var(--ink);stroke-width:2}
+.spop{all:unset;box-sizing:border-box;position:absolute;z-index:5;width:min(236px,calc(100% - 12px));display:flex;flex-direction:column;gap:3px;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:8px 10px;box-shadow:0 8px 22px rgba(0,0,0,.22);cursor:pointer;text-align:left}
+.sp-t{font-weight:700;font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sp-m{font:500 10.5px var(--mono);color:var(--muted)}
+.sp-s{font-size:12px;color:var(--ink2)}
+.sp-s b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sp-s i{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 6px 0 0;background:var(--t-avg)}
+.sp-s i.s-flop{background:var(--t-flop)}.sp-s i.s-poor{background:var(--t-poor)}.sp-s i.s-hit{background:var(--t-hit)}.sp-s i.s-viral{background:var(--t-viral)}
+.sp-go{font:600 10.5px var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px}
+.mbody .scatter{padding:0;border:0;border-radius:0;background:transparent}
+/* v0.3.13 */
+#modal.open{padding:20px}
+.mcard{width:min(calc(100vw - 40px),1200px);height:min(calc(100dvh - 40px),860px)}
+.mbody{padding:14px 14px 8px}
+.mhead{padding:10px 10px 10px 18px}
+.mkey{padding:10px 18px 16px}
+.cyc{background:var(--paper)}
+.modebar .mb-cyc{width:100%}
+@media(max-width:560px){.mb-full{display:flex!important;margin-top:4px;padding-top:0;border-top:0}.mb-full .mg{display:none}}
+/* v0.3.14 */
+.st-main span{font:500 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+@media(max-width:560px){.mb-full{display:none!important}}
+.hint-toggle{display:block;margin:0!important;padding:4px 0!important;line-height:20px}
+.st-fold{padding-bottom:12px}
+.statbox .hint-toggle{margin-top:-4px!important}
+#modal.open{padding:18px 16px}
+.mcard{width:min(calc(100vw - 32px),900px);height:min(calc(100dvh - 36px),860px)}
+/* v0.3.15: hidden dock is fully out of sight (no peeking shadow, no overscroll flash) */
+#dock{visibility:hidden;box-shadow:none;transform:translateY(-115%);transition:transform .2s ease,visibility 0s linear .2s,box-shadow 0s linear .2s}
+#dock.show{visibility:visible;box-shadow:0 2px 10px rgba(0,0,0,.08);transform:none;transition:transform .2s ease,visibility 0s,box-shadow 0s}
+/* v0.3.16: two-stage sticky bar */
+.dk-tw{overflow:hidden;max-height:60px;transition:max-height .2s ease}
+#dock.notabs .dk-tw{max-height:0}
+.dk-top{padding-bottom:6px}
+/* v0.3.17: wide screens use the same cycling buttons as mobile */
+@media(min-width:561px){
+  .mb-top{display:flex}.mb-full{display:none!important}
+  .modebar .mb-cyc{flex:0 1 auto;gap:10px}
+  .modebar .mb-cyc .cyc{flex:0 0 210px;min-height:50px;padding:7px 12px}
+  .modebar .cyc b{font-size:14.5px}
+}
+/* v0.3.18: wide screens show every option as a switch */
+@media(min-width:561px){
+  .mb-top{display:none}
+  .mb-full{display:flex!important;flex-wrap:wrap;gap:10px 22px;margin:0;padding:0;border:0;align-items:flex-end}
+  .modebar .mg{gap:5px}
+  .modebar .mg .mono{font-size:10px;color:var(--muted)}
+  .modebar .seg{background:var(--paper);border:1.5px solid var(--line);border-radius:9px;padding:3px;gap:3px;overflow:visible}
+  .modebar .seg button{border-radius:6px;min-height:34px;padding:5px 16px;font-weight:600;font-size:14px;color:var(--ink2)}
+  .modebar .seg button:hover{background:var(--line2)}
+  .modebar .seg button.on{background:var(--ink);color:var(--card)}
+}
+/* v0.3.19: landscape = controls panel on the left, browsing on the right */
+@media(min-width:760px) and (orientation:landscape){
+  .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(340px,36%) minmax(0,1fr);column-gap:28px;align-items:start}
+  .wrap>#todo,.wrap>header.top,.wrap>#crumbs,.wrap>#msg,.wrap>.foot{grid-column:1/-1}
+  #side{grid-column:1;grid-row:5;position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow-y:auto;overflow-x:hidden;padding:2px;scrollbar-width:thin}
+  #main{grid-column:2;grid-row:5;min-width:0}
+  #dock{display:none!important}
+  .tabs{position:sticky!important;top:0!important;margin:0 0 16px;padding:0;z-index:5}
+  .nested .wrap{display:block;max-width:900px}
+  .nested #side{display:none}
+  .mb-full{gap:10px 14px}
+  .modebar .seg button{padding:5px 12px}
+}
+@media(min-width:760px) and (orientation:landscape){ .wrap>.foot{position:relative;z-index:8;background:var(--paper);margin-top:0;padding:12px 0 0;box-shadow:0 -14px 0 var(--paper)} }
+/* v0.3.20 */
+.wrap{padding-bottom:14px}
+.foot{margin-top:28px;padding-top:10px}
+@media(min-width:760px) and (orientation:landscape){
+  .mb-top{display:flex}.mb-full{display:none!important}
+  .modebar .mb-cyc{flex:1;gap:6px}
+  .modebar .mb-cyc .cyc{flex:1 1 0;min-height:46px;padding:6px 8px}
+  .modebar .cyc b{font-size:13.5px}
+  #modal.open.panel{position:fixed;inset:auto;display:block;padding:0}
+  #modal.panel .scrim{display:none}
+  #modal.panel .mcard{width:100%;height:100%;max-width:none;box-shadow:none}
+  .wrap>.foot{padding:10px 0 0;margin-top:20px}
+}
+/* v0.3.20 */
+.wrap{padding-bottom:16px}
+.mbody{padding:14px}
+.mkey{padding:2px 14px 14px}
+@media(min-width:760px) and (orientation:landscape){
+  .wrap{max-width:none;padding:18px 28px 14px;min-height:100dvh;grid-template-columns:minmax(380px,34%) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto}
+  .wrap>.foot{grid-row:6;margin-top:0;box-shadow:none;padding-top:12px}
+  .nested .wrap{display:flex;flex-direction:column;max-width:900px;margin:0 auto}
+  .nested .wrap>.foot{margin-top:auto}
+  /* compact cycling buttons in the side panel, same as mobile */
+  .mb-top{display:flex}.mb-full{display:none!important}
+  .modebar .mb-cyc .cyc{flex:1 1 0;min-width:0;min-height:46px;padding:6px 8px}
+  .modebar .cyc b{font-size:13.5px}
+}
+/* v0.3.22: landscape side panel fits the viewport; the open scatter takes the leftover height */
+@media(min-width:760px) and (orientation:landscape){
+  #side{display:flex;flex-direction:column;height:var(--side-h)}
+  #side>*{flex:0 0 auto}
+  #side #summary{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  #side #summary:has(.st-fold.open){flex:1 1 0}
+  #side .statbox{min-height:0}
+  #side .statbox:has(.st-fold.open){flex:1 1 0}
+  #side .st-fold.open{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  #side .st-fold.open .scatter{flex:1 1 0;min-height:180px;overflow:hidden;display:flex;flex-direction:column;margin:0 0 4px}
+  #side .st-fold.open .scatter svg{flex:none}
+  #side .st-fold.open .scatter figcaption{flex:none}
+}
+</style>
+</head>
+<body>
+<div id="modal"></div>
+<div id="dock" aria-label="Quick controls"></div>
+<div class="wrap">
+  <div id="todo"></div>
+  <header class="top">
+    <a class="brand" href="#"><h1>Post Analyser</h1><span class="mono">v0.3.28</span></a>
+    <div class="row"><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
+  </header>
+  <div id="crumbs"></div>
+  <div id="msg"></div>
+  <aside id="side">
+  <div id="fresh"></div>
+  <div id="stale"></div>
+  <div id="modebar"></div>
+  <div id="summary"></div>
+  </aside>
+  <main id="main"><p class="status">Reading your IG Post Library…</p></main>
+  <footer class="foot"><span>A MadeBySonny app</span><span>v0.3.28</span></footer>
+</div>
+<script>
+/* Post Analyser v0.3 — pure logic (no DOM). Shared by the page and the node tests. */
+const CFG = {
+  HALF_LIFE_MONTHS: 12,      // a video this old counts half in group scores
+  HIT: 3.0, FLOP: 1/3, POOR: 0.75, VIRAL: 6.0, // reach tiers, as multiples of the platform + baseline median
+  W_WATCH: 0.15, W_SECS: 0.15, W_SHARE: 0.30, W_LIKE: 0.30, W_SAVE: 0.05, W_COMMENT: 0.05, COMMENT_FLOOR: 0.25, // engagement weights, after Mosseri: watch % + seconds watched, sends per reach, likes per reach; saves and comments per reach weighted lightly (0 comments only nudges the score down) (weighted geometric mean of each vs its median)
+  RES_MIN: 3,                // engagement needs at least this many of the 6 metrics
+  RATIO_FLOOR: 0.05,         // a 0% share or save rate counts as this ratio so the geometric mean stays finite
+  BOOST_TOL: 1.10,           // IG total views above organic × this = boosted (col I is rounded, e.g. "84k")
+  DIVERGE: 3.0,              // match where the bigger platform ratio ÷ the smaller ≥ this = Diverged
+  LEAN_MIN_PAIRS: 5,         // platform lean / skew needs this many matched videos
+  LEAN_RATIO: 1.25,          // angle lean: group's TT/IG split vs your usual split
+  SKEW_RATIO: 1.5,           // observation: "over-indexes" threshold
+  MISMATCH_HI: 1.5, MISMATCH_LO: 0.8, // reach vs engagement mismatch observation
+  STALE_DAYS: 7,             // freshness banner
+  TREND_MONTHS: 6, MIN_WINDOW: 3, PAIR_MIN: 4, SMALL: 3, MAX_FINDINGS: 6
+};
+
+const MONTHS = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseCount(s){
+  if(s==null) return null;
+  const t = String(s).trim().toLowerCase().replace(/,/g,"");
+  if(!t) return null;
+  const m = t.match(/^([\d.]+)\s*([km])?$/); if(!m) return null;
+  const n = parseFloat(m[1]); if(!isFinite(n)) return null;
+  return Math.round(n*(m[2]==="m"?1e6:m[2]==="k"?1e3:1));
+}
+function parseNum(s){ const t=String(s??"").replace(/,/g,"").trim(); if(!t) return null; const n=parseFloat(t); return isFinite(n)?n:null; }
+function parsePct(s){ const t=String(s??"").replace(/,/g,"").trim(); if(!t) return null; const n=parseFloat(t); if(!isFinite(n)) return null; return /%$/.test(t)||n>1 ? n/100 : n; }
+function parseDate(s){
+  const m = String(s||"").trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{2,4})$/);
+  if(!m) return null; const mo = MONTHS[m[2].toLowerCase()]; if(mo==null) return null;
+  let y=+m[3]; if(y<100) y+=2000; return new Date(Date.UTC(y,mo,+m[1]));
+}
+const rowRef = (s, word) => { const m=String(s||"").match(new RegExp(word+"\\s*row\\s*(\\d+)","i")); return m?+m[1]:null; };
+const matchLevel = s => { const m=String(s||"").trim().match(/^(High|Medium|Partial|None)/i); return m? m[1][0].toUpperCase()+m[1].slice(1).toLowerCase() : "None"; };
+const MATCH_RANK = {High:3, Medium:2, Partial:1, None:0};
+function median(a){
+  const s=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y); if(!s.length) return null;
+  const h=s.length>>1; return s.length%2?s[h]:(s[h-1]+s[h])/2;
+}
+function quantile(sorted,q){ if(!sorted.length) return null; const p=(sorted.length-1)*q, i=Math.floor(p); return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*(p-i); }
+const geo = arr => { const a=arr.filter(x=>x!=null&&x>0); return a.length?Math.exp(a.reduce((s,x)=>s+Math.log(x),0)/a.length):null; };
+const yn = s => { const t=String(s||"").trim().toLowerCase(); return t==="yes"||t==="y"||t==="true"?"Yes":t==="no"||t==="n"||t==="false"?"No":""; };
+const roundN = n => n==null?null:Math.round(n);
+const FORMATS = ["Talking head","Green screen","Mixed","Other"];
+const VARIANTS = ["Multi-angle","No added visuals","B-roll"];
+const normFormat = s => FORMATS.find(d=>d.toLowerCase()===String(s||"").trim().toLowerCase()) || "";
+const normVariant = s => { const t=String(s||"").trim(); if(/^b[- ]?roll( \+ voiceover)?$/i.test(t)) return "B-roll"; return VARIANTS.find(v=>v.toLowerCase()===t.toLowerCase()) || t; };
+function readFormat(b, c){
+  const f = normFormat(b);
+  if(f) return {format:f, variant:normVariant(c)};
+  const g = yn(b), d = String(c||"").trim().toLowerCase();
+  if(g==="Yes") return {format:"Green screen", variant:""};
+  if(d==="talking head") return {format:"Talking head", variant:""};
+  if(d==="mixed") return {format:"Mixed", variant:""};
+  if(d==="voiceover") return {format:"Other", variant:"Voiceover"};
+  return {format:"", variant:""};
+}
+
+/* ---------- Posts tab (IG) ---------- */
+function parsePosts(values, links){
+  const out=[];
+  for(let i=1;i<values.length;i++){
+    const v=values[i]||[]; const r=i+1; const c=k=>(v[k]==null?"":String(v[k]).trim());
+    if(c(17).toUpperCase()==="TOTAL"||c(0).toUpperCase()==="TOTAL"||!c(0)) continue;
+    const organic=parseCount(c(32)), total=parseCount(c(8)), note=c(39);
+    const saves=parseCount(c(11)), shares=parseCount(c(12));
+    const boostEst=parseCount(c(44));
+    const shareBad=/pre-2025|undercounted/i.test(note);
+    const p={
+      platform:"ig", id:"ig-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), series:c(4)||"Standalone", subject:c(5)||"",
+      updated:parseDate(c(15)), updatedText:c(15), total, likes:parseCount(c(9)), comments:parseCount(c(10)), saves, shares,
+      sponsored:!!c(16), sponsorText:c(16),
+      link:(links&&links[r])||null, noVideo:/^no video/i.test(c(21)),
+      spoken:c(22), type:c(23), tags:c(24), taggedOn:c(25),
+      duration:parseNum(c(26)), ...readFormat(c(27), c(28)), title10:yn(c(29)), cuts:roundN(parseNum(c(30))), checked:c(31),
+      views:organic, reach:parseCount(c(33)), watchS:parseNum(c(34)), watch:parsePct(c(35)), skip:parsePct(c(36)),
+      note, ttRow:rowRef(c(40),"TT"), matchText:c(42), match:matchLevel(c(42)), pulled:parseDate(c(43)), pulledText:c(43),
+      boostEst, likesOrg:parseCount(c(45)), commentsOrg:parseCount(c(46))
+    };
+    p.noInsights = p.views==null;
+    p.boosted = !p.noInsights && ((boostEst||0)>0 || (total!=null && total>p.views*CFG.BOOST_TOL));
+    p.shareRate = shareBad||p.noInsights ? null : (shares!=null&&p.views ? shares/p.views : parsePct(c(37)));
+    p.saveRate = p.noInsights ? null : (saves!=null&&p.views ? saves/p.views : parsePct(c(38)));
+    p.shareNote = shareBad ? (/undercounted/i.test(note)?"IG shares undercounted (early 2025)":"No IG share data before 2025") : "";
+    p.confirmed = !!p.checked;
+    out.push(p);
+  }
+  return out;
+}
+
+/* ---------- TikTok tab ---------- */
+function parseTikTok(values, links){
+  const out=[];
+  for(let i=1;i<values.length;i++){
+    const v=values[i]||[]; const r=i+1; const c=k=>(v[k]==null?"":String(v[k]).trim());
+    if(!c(0)) continue;
+    const views=parseCount(c(4)), shares=parseCount(c(8)), saves=parseCount(c(9));
+    out.push({
+      platform:"tt", id:"tt-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), duration:parseNum(c(3)),
+      views, reach:parseCount(c(5)), likes:parseCount(c(6)), comments:parseCount(c(7)), shares, saves, follows:parseCount(c(10)),
+      watchS:parseNum(c(11)), watch:parsePct(c(12)), fullWatch:parsePct(c(13)),
+      shareRate: shares!=null&&views ? shares/views : parsePct(c(15)),
+      saveRate: saves!=null&&views ? saves/views : parsePct(c(16)),
+      igRow:rowRef(c(17),"IG"), matchText:c(18), match:matchLevel(c(18)), matchNote:c(19),
+      link:(links&&links[r])||null, pulled:parseDate(c(23)), pulledText:c(23),
+      ownType:c(24), ownTags:c(25)
+    });
+  }
+  return out;
+}
+
+/* ---------- join ---------- */
+const INHERIT = ["series","subject","type","tags","spoken","format","variant","title10","cuts","sponsored","sponsorText","confirmed","checked"];
+function joinPlatforms(ig, tt){
+  const igBy={}; ig.forEach(p=>igBy[p.r]=p);
+  const ttBy={}; tt.forEach(t=>ttBy[t.r]=t);
+  const toIg={};
+  tt.forEach(t=>{
+    const p = t.igRow!=null ? igBy[t.igRow] : null;
+    if(p){
+      t.ig=p; t.ttOnly=false; INHERIT.forEach(k=>t[k]=p[k]);
+      (toIg[p.r] ||= []).push(t);
+    } else {
+      t.ig=null; t.ttOnly=true; t.series="Standalone"; t.subject=""; t.type=t.ownType||""; t.tags=t.ownTags||"";
+      t.spoken=""; t.format=""; t.variant=""; t.title10=""; t.cuts=null; t.sponsored=false; t.sponsorText=""; t.confirmed=false; t.checked="";
+    }
+    t.repost=false;
+  });
+  /* two TTs on one IG row: the higher-confidence one is the pair, the rest are reposts */
+  Object.values(toIg).forEach(arr=>{
+    arr.sort((a,b)=>MATCH_RANK[b.match]-MATCH_RANK[a.match] || a.r-b.r);
+    arr.slice(1).forEach(t=>t.repost=true);
+  });
+  ig.forEach(p=>{
+    const own=(toIg[p.r]||[]).find(t=>!t.repost);
+    p.tt = own || (p.ttRow!=null ? ttBy[p.ttRow]||null : null);
+    p.ttShared = !own && !!p.tt; // e.g. IG pt 2 whose TT is linked from pt 1
+  });
+  tt.forEach(t=>{ t.highPair = !!t.ig && !t.repost && t.match==="High" && t.ig.match==="High" && t.ig.tt===t; });
+  ig.forEach(p=>{ p.highPair = !!p.tt && p.tt.highPair && p.tt.ig===p; });
+  ig.forEach(p=>{ p.diffCut = !!p.tt && (p.match==="Medium"||p.match==="Partial"||p.ttShared); });
+  tt.forEach(t=>{ t.diffCut = !!t.ig && (t.match==="Medium"||t.match==="Partial"||t.repost); });
+  return {ig, tt};
+}
+
+/* ---------- scoring ---------- */
+const BASE_LABEL = {series:"its series median", all:"the all-videos median"};
+const scorable = p => p.platform==="ig" ? (!p.noVideo && !p.noInsights && p.views>0) : (p.views>0);
+function scoreItems(items, now, baseline){
+  const vid = items.filter(scorable);
+  const key = p => baseline==="all" ? "All" : p.series;
+  /* v0.3.25: sends and likes per reach (Mosseri). Videos with no reach (IG pre-2025) get reach estimated from views x the typical reach/views ratio */
+  const rv=median(vid.filter(p=>p.reach&&p.views).map(p=>p.reach/p.views));
+  vid.forEach(p=>{
+    if(p._share0===undefined) p._share0=p.shareRate;
+    p.reachIsEst = !p.reach && !!rv && !!p.views;
+    p.reachUsed = p.reach || (rv&&p.views ? p.views*rv : null);
+    p.shareRate = p.shareNote ? null : (p.shares!=null&&p.reachUsed ? p.shares/p.reachUsed : p._share0);
+    /* v0.3.27: IG like/comment rates use organic counts (cols AT/AU) so boosted engagement doesn't inflate them */
+    const lk = p.likesOrg!=null ? p.likesOrg : p.likes, cm = p.commentsOrg!=null ? p.commentsOrg : p.comments;
+    p.likeRate = lk!=null&&p.reachUsed ? lk/p.reachUsed : null;
+    p.commentRate = cm!=null&&p.reachUsed ? cm/p.reachUsed : null;
+  });
+  const by={}; vid.forEach(p=>(by[key(p)] ||= []).push(p));
+  const med={};
+  for(const [s,a] of Object.entries(by)) med[s]={
+    views:median(a.map(p=>p.views)), share:median(a.map(p=>p.shareRate)), watch:median(a.map(p=>p.watch)), secs:median(a.map(p=>p.watchS)), like:median(a.map(p=>p.likeRate)), comment:median(a.map(p=>p.commentRate)), save:median(a.map(p=>p.saveRate)), skip:median(a.map(p=>p.skip)), n:a.length };
+  vid.forEach(p=>{
+    const m=med[key(p)];
+    p.med=m; p.seriesN=m.n; p.medViews=m.views;
+    p.reachRatio = m.views ? p.views/m.views : null;
+    p.skipRatio = p.platform==="ig" && p.skip!=null && m.skip>0 ? p.skip/m.skip : null;
+    const fl = x => Math.max(x, CFG.RATIO_FLOOR);
+    const parts=[
+      ["watch", p.watch, m.watch, CFG.W_WATCH],
+      ["secs", p.watchS, m.secs, CFG.W_SECS],
+      ["share", p.shareRate, m.share, CFG.W_SHARE],
+      ["like", p.likeRate, m.like, CFG.W_LIKE],
+      ["save", p.saveRate, m.save, CFG.W_SAVE],
+      ["comment", p.commentRate, m.comment, CFG.W_COMMENT]
+    ].filter(x=>x[1]!=null && x[2]>0).map(x=>({k:x[0], ratio:x[0]==="comment"?Math.max(x[1]/x[2],CFG.COMMENT_FLOOR):fl(x[1]/x[2]), w:x[3]}));
+    p.resParts = parts; p.resN = parts.length;
+    const ws = parts.reduce((a,x)=>a+x.w,0);
+    p.resonance = parts.length>=CFG.RES_MIN ? Math.exp(parts.reduce((a,x)=>a+x.w*Math.log(x.ratio),0)/ws) : null;
+    p.ageMonths = p.date?Math.max(0,(now-p.date)/(864e5*30.4375)):0;
+    p.weight = Math.pow(0.5,p.ageMonths/CFG.HALF_LIFE_MONTHS);
+    const o=p.reachRatio;
+    p.outlier = o==null?null: o>=CFG.HIT?"hit": o<=CFG.FLOP?"flop": null;
+    p.tier = o==null?null: o>=CFG.VIRAL?"viral": o>=CFG.HIT?"hit": o<=CFG.FLOP?"flop": o<CFG.POOR?"poor":"average";
+    p.follows1k = p.platform==="tt" && p.follows!=null && p.reach ? p.follows/p.reach*1000 : null;
+  });
+  return {vid, med};
+}
+
+/* ---------- factors ---------- */
+function bands(vals){
+  const s=vals.filter(x=>x!=null&&isFinite(x)).sort((a,b)=>a-b);
+  if(s.length<6) return null;
+  return {t1:quantile(s,1/3), t2:quantile(s,2/3), labels:null};
+}
+function bandOf(b,x){ if(!b||x==null) return ""; return x<=b.t1?b.labels[0]:x<=b.t2?b.labels[1]:b.labels[2]; }
+function makeFactors(vid){
+  const lb = bands(vid.map(p=>p.duration));
+  if(lb) lb.labels=[`Short (≤${Math.round(lb.t1)}s)`,`Medium (${Math.round(lb.t1)}–${Math.round(lb.t2)}s)`,`Long (>${Math.round(lb.t2)}s)`];
+  const cb = bands(vid.filter(p=>p.confirmed).map(p=>p.cuts));
+  if(cb) cb.labels=[`Slow cuts (≤${Math.round(cb.t1)}/10s)`,`Medium cuts`,`Fast cuts (>${Math.round(cb.t2)}/10s)`];
+  return [
+    {key:"hook", name:"Hook", get:p=>p.type?[p.type]:[]},
+    {key:"subject", name:"Subject", get:p=>p.subject?[p.subject]:[]},
+    {key:"sponsored", name:"Sponsored", get:p=>[p.sponsored?"Sponsored":"Organic"]},
+    {key:"format", name:"Format", format:true, get:p=>p.format?[p.format==="Other"?"Other formats":p.format]:[]},
+    {key:"variant", name:"Variant", format:true, get:p=>p.variant?[p.variant]:[]},
+    {key:"format-title", name:"Title", format:true, get:p=>p.title10?[p.title10==="Yes"?"Title":"No title"]:[]},
+    {key:"format-cuts", name:"Cuts", format:true, get:p=>p.cuts!=null&&cb?[bandOf(cb,p.cuts)]:[]},
+    {key:"length", name:"Length", get:p=>p.duration!=null&&lb?[bandOf(lb,p.duration)]:[], bands:lb},
+    {key:"tag", name:"Elements", get:p=>p.tags?p.tags.split(",").map(s=>s.trim()).filter(Boolean):[]},
+    {key:"series", name:"Series", get:p=>[p.series]}
+  ];
+}
+const FACTOR_ORDER = ["hook","subject","sponsored","format","variant","format-title","format-cuts","length","tag","series"];
+function postsFor(f, vid){ return f.format ? vid.filter(p=>p.confirmed) : vid; }
+function wgeo(arr, get){
+  const a=arr.filter(p=>get(p)!=null&&get(p)>0); const sw=a.reduce((s,p)=>s+p.weight,0);
+  return sw ? Math.exp(a.reduce((s,p)=>s+p.weight*Math.log(get(p)),0)/sw) : null;
+}
+function stats(arr){
+  const beat=arr.filter(p=>p.reachRatio>1).length;
+  const resArr=arr.filter(p=>p.resonance!=null);
+  const fr=arr.filter(p=>p.follows!=null&&p.reach);
+  const sumR=fr.reduce((s,p)=>s+p.reach,0);
+  return {n:arr.length, score:wgeo(arr,p=>p.reachRatio), res:wgeo(resArr,p=>p.resonance), resN:resArr.length,
+    beat, beatPct:arr.length?Math.round(100*beat/arr.length):null,
+    medViews:median(arr.map(p=>p.views)), skip:median(arr.map(p=>p.platform==="ig"?p.skip:null)), skipN:arr.filter(p=>p.platform==="ig"&&p.skip!=null).length, small:arr.length<CFG.SMALL,
+    follows1k: sumR ? fr.reduce((s,p)=>s+p.follows,0)/sumR*1000 : null,
+    newest:arr.reduce((a,p)=>p.date&&(!a||p.date>a)?p.date:a,null)};
+}
+function groupsOf(f, vid){
+  const pool=postsFor(f,vid); const g={};
+  pool.forEach(p=>f.get(p).forEach(v=>(g[v] ||= []).push(p)));
+  return Object.entries(g).map(([name,posts])=>({name, factor:f.key, posts:posts.sort((a,b)=>b.reachRatio-a.reachRatio), ...stats(posts)}))
+    .sort((a,b)=>(b.small?0:1)-(a.small?0:1) || b.score-a.score);
+}
+function trendOf(posts, now){
+  const cut=new Date(now); cut.setUTCMonth(cut.getUTCMonth()-CFG.TREND_MONTHS);
+  const R=posts.filter(p=>p.date&&p.date>=cut), B=posts.filter(p=>!p.date||p.date<cut);
+  const w = a => a.length>=CFG.MIN_WINDOW ? {...stats(a), ok:true} : {n:a.length, ok:false};
+  return {recent:w(R), before:w(B)};
+}
+
+/* ---------- one platform ---------- */
+const PLAT = {ig:"IG", tt:"TT"};
+function analysePlatform(items, now, baseline, plat){
+  const {vid, med} = scoreItems(items, now, baseline);
+  const factors = makeFactors(vid);
+  const F = {};
+  factors.forEach(f=>{
+    const groups=groupsOf(f,vid);
+    groups.forEach(g=>g.trend=trendOf(g.posts,now));
+    F[f.key]={...f, groups, unconfirmed: f.format? vid.filter(p=>!p.confirmed).length : 0};
+  });
+  const pairKeys=["hook","subject","series","length","format","format-title","format-cuts"];
+  const pairs=[];
+  for(let i=0;i<pairKeys.length;i++) for(let j=0;j<pairKeys.length;j++){
+    if(i===j) continue;
+    const A=F[pairKeys[i]], B=F[pairKeys[j]];
+    for(const ga of A.groups){
+      const pool = (A.format||B.format) ? ga.posts.filter(p=>p.confirmed) : ga.posts;
+      const byB={}; pool.forEach(p=>B.get(p).forEach(v=>(byB[v] ||= []).push(p)));
+      for(const [bv,ps] of Object.entries(byB)){
+        const rest=pool.filter(p=>!ps.includes(p));
+        if(ps.length<CFG.PAIR_MIN||rest.length<CFG.PAIR_MIN) continue;
+        const s=stats(ps), rs=stats(rest);
+        pairs.push({a:A.name, av:ga.name, b:B.name, bv, posts:ps, ...s, rest:rs, ratio:s.score/rs.score, aKey:A.key, bKey:B.key});
+      }
+    }
+  }
+  const hits=vid.filter(p=>p.outlier==="hit").sort((a,b)=>(b.date||0)-(a.date||0));
+  const flops=vid.filter(p=>p.outlier==="flop").sort((a,b)=>(b.date||0)-(a.date||0));
+  const findings=pickFindings(F, pairs, vid, now, baseline, plat);
+  return {plat, baseline, vid, med, F, hookTypes:F.hook.groups, pairs, hits, flops, findings, now};
+}
+
+const fx = x => x==null?"–":x.toFixed(2)+"×";
+function pickFindings(F, pairs, vid, now, baseline, plat){
+  const BL = BASE_LABEL[baseline], P=PLAT[plat];
+  const C=[];
+  const recentCut=new Date(now); recentCut.setUTCMonth(recentCut.getUTCMonth()-CFG.TREND_MONTHS);
+  for(const f of Object.values(F)){
+    if(f.key==="tag"||(f.key==="series"&&baseline==="series")) continue;
+    for(const g of f.groups){
+      if(g.small||g.score==null) continue;
+      const eff=Math.abs(Math.log(g.score))*Math.sqrt(g.n);
+      C.push({id:`${plat}|gap|${f.key}|${g.name}`, kind:"gap", strength:eff, factor:f.key, factorName:f.name, group:g.name,
+        headline:`${g.name} ${g.score>=1?"beats":"trails"} ${BL} on ${P} reach: ${fx(g.score)}, ${Math.round(g.beatPct*g.n/100)} of ${g.n} videos above typical`,
+        numbers:{platform:P, comparedWith:BL, factor:f.name, group:g.name, videos:g.n, reachScore:+g.score.toFixed(2), engagementScore:g.res!=null?+g.res.toFixed(2):null, pctBeatMedian:g.beatPct},
+        posts:g.posts, newest:g.newest});
+      if(g.res!=null && g.resN>=CFG.SMALL){
+        const hiLo = g.score>=CFG.MISMATCH_HI && g.res<=CFG.MISMATCH_LO, loHi = g.score<=1/CFG.MISMATCH_HI && g.res>=1/CFG.MISMATCH_LO;
+        if(hiLo||loHi) C.push({id:`${plat}|mix|${f.key}|${g.name}`, kind:"mismatch", strength:(Math.abs(Math.log(g.score))+Math.abs(Math.log(g.res)))*Math.sqrt(g.n)*0.9, factor:f.key, factorName:f.name, group:g.name,
+          headline:`${g.name} on ${P}: ${hiLo?"high reach, low engagement":"low reach, high engagement"} (reach ${fx(g.score)}, engagement ${fx(g.res)}, ${g.n} videos)`,
+          numbers:{platform:P, comparedWith:BL, factor:f.name, group:g.name, videos:g.n, reachScore:+g.score.toFixed(2), engagementScore:+g.res.toFixed(2)},
+          posts:g.posts, newest:g.newest});
+      }
+      const t=g.trend;
+      if(t.recent.ok&&t.before.ok){
+        const ch=Math.log(t.recent.score/t.before.score);
+        const flip=(t.recent.score>1)!==(t.before.score>1);
+        const e=Math.abs(ch)*Math.sqrt(Math.min(t.recent.n,t.before.n))*(flip?1.5:1);
+        if(Math.abs(ch)>Math.log(1.25)) C.push({id:`${plat}|trend|${f.key}|${g.name}`, kind:"trend", strength:e, factor:f.key, factorName:f.name, group:g.name,
+          headline:`${g.name} on ${P}: ${fx(t.before.score)} reach before → ${fx(t.recent.score)} in the last ${CFG.TREND_MONTHS} months`,
+          numbers:{platform:P, comparedWith:BL, factor:f.name, group:g.name, before:{videos:t.before.n, reachScore:+t.before.score.toFixed(2)}, last6Months:{videos:t.recent.n, reachScore:+t.recent.score.toFixed(2)}, flippedAcrossMedian:flip},
+          posts:g.posts.filter(p=>p.date&&p.date>=recentCut), newest:g.newest});
+      }
+    }
+  }
+  for(const p of pairs){
+    if(p.ratio==null||(p.aKey==="series"&&baseline==="series")) continue;
+    if(Math.abs(Math.log(p.ratio))<Math.log(1.5)) continue;
+    C.push({id:`${plat}|pair|${p.aKey}|${p.av}|${p.bKey}|${p.bv}`, kind:"pair", strength:Math.abs(Math.log(p.ratio))*Math.sqrt(p.n)*0.9, factor:p.aKey, group:p.av, bKey:p.bKey, bv:p.bv,
+      headline:`${p.av} + ${p.bv}${p.bKey==="series"?" series":""} on ${P}: ${fx(p.score)} reach vs ${fx(p.rest.score)} for other ${p.av} videos`,
+      numbers:{platform:P, comparedWith:BL, groupA:`${p.a}: ${p.av}`, groupB:`${p.b}: ${p.bv}`, videos:p.n, reachScore:+p.score.toFixed(2), restOfGroupA:{videos:p.rest.n, reachScore:+p.rest.score.toFixed(2)}},
+      posts:p.posts, newest:p.newest});
+  }
+  vid.filter(p=>p.outlier&&p.date&&p.date>=recentCut).forEach(p=>{
+    C.push({id:`${plat}|out|${p.id}`, kind:"outlier", strength:Math.abs(Math.log(p.reachRatio))*1.6, group:p.title,
+      headline:`New ${p.outlier} on ${P}: "${p.title}" got ${fx(p.reachRatio)} ${baseline==="all"?"the all-videos":"its series'"} median ${plat==="ig"?"organic ":""}views`,
+      numbers:{platform:P, comparedWith:BL, video:p.title, series:p.series, outlier:p.outlier, views:p.views, medianViews:p.medViews, reachRatio:+p.reachRatio.toFixed(2), boosted:!!p.boosted},
+      posts:[p], newest:p.date});
+  });
+  return pick(C);
+}
+function pick(C){
+  C.sort((a,b)=>b.strength-a.strength);
+  const out=[], used=new Set(), perKind={};
+  for(const c of C){
+    const k=c.kind==="pair"?"pair|"+[c.factor+"="+c.group,c.bKey+"="+c.bv].sort().join("&"):c.kind==="diverged"?c.id:c.factor+"|"+c.group;
+    if(used.has(k)) continue;
+    if((perKind[c.kind]||0)>=3) continue;
+    out.push(c); used.add(k); perKind[c.kind]=(perKind[c.kind]||0)+1;
+    if(out.length>=CFG.MAX_FINDINGS) break;
+  }
+  return out.sort((a,b)=>(b.newest||0)-(a.newest||0));
+}
+
+/* ---------- both platforms ---------- */
+/* Cross-platform stats only use matched videos. Ratios are each video vs its own platform's median, so pairs compare like for like. */
+function pairSplit(pairs){ return geo(pairs.map(x=>x.tt.reachRatio/x.ig.reachRatio)); }
+function analyseBoth(IG, TT, now, baseline){
+  const ttH = TT.vid.filter(t=>t.highPair && t.ig && t.ig.reachRatio!=null);
+  const pairs = ttH.map(t=>({tt:t, ig:t.ig}));
+  pairs.forEach(x=>{
+    const a=x.ig.reachRatio, b=x.tt.reachRatio, big=Math.max(a,b)/Math.min(a,b);
+    x.spread=big; x.diverged = big>=CFG.DIVERGE ? (b>a?"Bigger on TT":"Bigger on IG") : null;
+    x.ig.diverged = x.tt.diverged = x.diverged; x.ig.spread = x.tt.spread = big;
+    const ra=x.ig.resonance, rb=x.tt.resonance, rs=[ra,rb].filter(v=>v!=null&&v>0);
+    x.reach=Math.sqrt(a*b); x.eng=rs.length?Math.exp(rs.reduce((s,v)=>s+Math.log(v),0)/rs.length):null;
+    x.tier = x.reach>=CFG.VIRAL?"viral": x.reach>=CFG.HIT?"hit": x.reach<=CFG.FLOP?"flop": x.reach<CFG.POOR?"poor":"average";
+    x.weight=x.ig.weight;
+  });
+  const usual = pairSplit(pairs);
+  const igH = pairs.map(x=>x.ig), ttHs = pairs.map(x=>x.tt);
+  const fIG = makeFactors(IG.vid), fTT = makeFactors(TT.vid);
+  const F={};
+  fIG.forEach((f,i)=>{
+    const gi=groupsOf(f,igH), gt=groupsOf(fTT[i],ttHs);
+    const names=[...new Set([...gi.map(g=>g.name),...gt.map(g=>g.name)])];
+    const groups=names.map(name=>{
+      const a=gi.find(g=>g.name===name)||null, b=gt.find(g=>g.name===name)||null;
+      const gp=pairs.filter(x=>f.get(x.ig).includes(name) && (!f.format||x.ig.confirmed));
+      const split=pairSplit(gp);
+      const lean = gp.length>=CFG.LEAN_MIN_PAIRS && split && usual ? split/usual : null;
+      const reach=wgeo(gp,x=>x.reach), eng=wgeo(gp.filter(x=>x.eng!=null),x=>x.eng);
+      return {name, factor:f.key, ig:a, tt:b, pairs:gp, nPairs:gp.length, reach, eng, lean, small:gp.length<CFG.SMALL,
+        posts:[...(a?a.posts:[]),...(b?b.posts:[])].sort((x,y)=>(y.date||0)-(x.date||0)) };
+    }).sort((x,y)=>(y.small?0:1)-(x.small?0:1) || y.nPairs-x.nPairs);
+    F[f.key]={key:f.key, name:f.name, format:f.format, get:f.get, groups};
+  });
+  const diverged = pairs.filter(x=>x.diverged).sort((a,b)=>(b.ig.date||0)-(a.ig.date||0));
+  /* observations */
+  const C=[];
+  for(const f of Object.values(F)){
+    if(f.key==="tag"||f.key==="sponsored") continue;
+    for(const g of f.groups){
+      if(g.lean==null) continue;
+      if(g.lean>=CFG.SKEW_RATIO || g.lean<=1/CFG.SKEW_RATIO){
+        const tt=g.lean>=1, m=tt?g.lean:1/g.lean;
+        C.push({id:`both|skew|${f.key}|${g.name}`, kind:"skew", strength:Math.abs(Math.log(g.lean))*Math.sqrt(g.nPairs), factor:f.key, factorName:f.name, group:g.name,
+          headline:`${g.name} over-indexes on ${tt?"TT":"IG"}: ${m.toFixed(2)}× your usual TT-to-IG split, across ${g.nPairs} matches`,
+          numbers:{factor:f.name, group:g.name, pairs:g.nPairs, leanVsUsual:+g.lean.toFixed(2), towards:tt?"TT":"IG"},
+          posts:g.posts, newest:g.pairs.reduce((a,x)=>x.ig.date&&(!a||x.ig.date>a)?x.ig.date:a,null)});
+      }
+    }
+  }
+  diverged.forEach(x=>C.push({id:`both|div|${x.ig.r}`, kind:"diverged", strength:Math.log(x.spread)*1.2, group:x.ig.title,
+    headline:`${x.diverged}: "${x.ig.title}" (IG ${fx(x.ig.reachRatio)}, TT ${fx(x.tt.reachRatio)} of each platform's median)`,
+    numbers:{video:x.ig.title, igReach:+x.ig.reachRatio.toFixed(2), tiktokReach:+x.tt.reachRatio.toFixed(2), label:x.diverged},
+    posts:[x.ig,x.tt], newest:x.ig.date}));
+  return {plat:"both", baseline, F, pairs, usual, diverged, findings:pick(C), now,
+    vid:[...igH,...ttHs], hits:[...IG.hits,...TT.hits].sort((a,b)=>(b.date||0)-(a.date||0)), flops:[...IG.flops,...TT.flops].sort((a,b)=>(b.date||0)-(a.date||0))};
+}
+/* angle platform lean for one hook type, from the Both analysis */
+function leanFor(B, hookType){
+  const g=B&&B.F.hook.groups.find(x=>x.name===hookType);
+  if(!g||g.nPairs<CFG.LEAN_MIN_PAIRS||g.lean==null) return {text:"No clear lean", lean:null, n:g?g.nPairs:0};
+  if(g.lean>=CFG.LEAN_RATIO) return {text:`Leans: TT (${g.lean.toFixed(2)}× your usual split, ${g.nPairs} matches)`, lean:"tt", n:g.nPairs};
+  if(g.lean<=1/CFG.LEAN_RATIO) return {text:`Leans: IG (${(1/g.lean).toFixed(2)}× your usual split, ${g.nPairs} matches)`, lean:"ig", n:g.nPairs};
+  return {text:`No clear lean (${g.nPairs} matches)`, lean:null, n:g.nPairs};
+}
+function freshness(ig, tt, now){
+  const newest = a => a.reduce((m,p)=>p.pulled&&(!m||p.pulled>m)?p.pulled:m,null);
+  const a=newest(ig), b=newest(tt);
+  const age = d => d ? Math.floor((now-d)/864e5) : null;
+  return {ig:a, tt:b, igAge:age(a), ttAge:age(b), stale: [age(a),age(b)].some(x=>x==null||x>CFG.STALE_DAYS)};
+}
+function analyseAll(ig, tt, now, baseline, sponMode){
+  now=now||new Date(); baseline=baseline==="all"?"all":"series";
+  const keep = p => sponMode!=="exclude" || !p.sponsored;
+  [...ig,...tt].forEach(p=>{ p.reachRatio=null; p.resonance=null; p.resN=0; p.resParts=[]; p.tier=null; p.outlier=null; p.diverged=null; p.spread=null; p.follows1k=null; });
+  const IG=analysePlatform(ig.filter(keep), now, baseline, "ig");
+  const TT=analysePlatform(tt.filter(keep), now, baseline, "tt");
+  const B=analyseBoth(IG, TT, now, baseline);
+  return {ig:IG, tt:TT, both:B, fresh:freshness(ig, tt, now), now};
+}
+
+if(typeof module!=="undefined") module.exports={CFG,parsePosts,parseTikTok,joinPlatforms,analyseAll,leanFor,freshness,median,parsePct,parseCount};
+
+/* Post Analyser v0.3 — page code. Relies on the core above (CFG, parsePosts, parseTikTok, joinPlatforms, analyseAll, leanFor). */
+const VERSION = "v0.3.28";
+const SHEET_ID = "1NyLOBd8USGaCO_UimVAZhrLyo5LuMIzxVppcoQ-0N6c";
+const SHEETS = "Google Sheets", DRIVE = "Google Drive";
+const READ_RANGE = "Posts!A1:AU400", LINK_RANGE = "Posts!V1:V400";
+const TT_RANGE = "TikTok!A1:Z400", TT_LINK_RANGE = "TikTok!U1:U400", ANGLE_RANGE = "Angles!A1:E1000";
+const PFX = "reelsAnalyser.v03.";
+const CACHE_KEY = PFX+"cache", LINES_KEY = PFX+"lines", BASE_KEY = PFX+"baseline", SPON_KEY = PFX+"sponsored", PLAT_KEY = PFX+"platform";
+
+const TYPES = [
+  ["Title-card opener","Opens by saying the series or product title and nothing else."],
+  ["Good product or just good marketing?","The PvM question in the \"Good product or just good marketing?\" wording."],
+  ["Paying for X or Y?","An either/or value question, e.g. \"Paying for fragrance or a fantasy?\""],
+  ["Says about you","Types the viewer: \"What your X says about you\", \"two types of people who…\""],
+  ["Bold claim","A confident statement or redefinition."],
+  ["Curiosity gap","Withholds the answer: something nobody is talking about, a pattern, a why-question."],
+  ["Cultural moment","Reacts to a news moment, launch, ad or celebrity event happening now."],
+  ["Maker spotlight","Introduces an independent maker or designer."],
+  ["Story / history opener","Starts a narrative about how something came to be."],
+  ["Insider how-to","Promises how big brands do something."],
+  ["Roundup promise","Promises a list."],
+  ["Big result / number","Leads with a striking result or figure."]
+];
+const TAGS = ["named person/brand","question","number","series title","wordplay","direct address","contrast or versus","price or money","time reference","list promise","call-out or controversy","humour"];
+const BANNED = "stacked short punchy sentences; \"Not just X, but Y\"; \"The truth is\"; the word \"quietly\"; an ellipsis leading into a reveal; \"The real X isn't Y\" structures; \"And over time\"; dramatic fragment sentences";
+const TABS = [["explore","Explore"],["outliers","Outliers"],["observations","Observations"],["lb","Leaderboard"]];
+const PL = {ig:"IG", tt:"TT", both:"Both"}, PLF = {ig:"Instagram", tt:"TikTok", both:"Both"};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const fmtN = n => n==null?"–": n>=1e6 ? (n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,"")+"m" : n>=1e3 ? Math.round(n/1e3)+"k" : String(Math.round(n));
+const fmtX = x => x==null?"–": x.toFixed(2)+"×";
+const fmtPct = x => x==null?"–": (x*100).toFixed(x<0.01?2:1)+"%";
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const sheetDate = d => d.getDate()+" "+MON[d.getMonth()]+" "+String(d.getFullYear()).slice(2);
+const utcDate = d => d ? d.getUTCDate()+" "+MON[d.getUTCMonth()]+" "+String(d.getUTCFullYear()).slice(2) : "–";
+const timeStr = ms => { const d=new Date(ms); return sheetDate(d)+", "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); };
+function toast(t){ const el=document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(),3200); }
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+const unwrap = p => (p && typeof p==="object" && p.content && typeof p.content==="object" && !Array.isArray(p.content)) ? p.content : p;
+function hashStr(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+const href = p => p.platform==="tt" ? `#tt-${p.r}` : `#post-${p.r}`;
+
+/* ---------- state ---------- */
+const S = { baseline:(lsGet(BASE_KEY)==="all"?"all":"series"), spon:(lsGet(SPON_KEY)==="exclude"?"exclude":"include"),
+  platform:(["ig","tt","both"].includes(lsGet(PLAT_KEY))?lsGet(PLAT_KEY):"ig"), outView:"outliers", lbFactor:"hook",
+  varOpen:new Set(), modeOpen:false, ratioOpen:true, ddOpen:false, scatModal:false, rankBy:"reach", scatOpen:false, hintsOpen:new Set(), approving:false, data:null, ig:[], tt:[], A:null, loadedAt:null, fromCache:false, busy:false, mcp:null, sample:null,
+  lines: lsGet(LINES_KEY)||{}, linesBusy:false, angles:[], angleInput:"", angleBusy:false, angleErr:"", savedKeys:new Set(),
+  open:new Set(), drafts:{}, saving:new Set(), ctx:null, ttProps:{}, ttBusy:false, ttSaving:new Set() };
+const cur = () => S.A[S.platform];
+
+function errText(e, what){
+  const srv = e?.server || what;
+  switch(e?.code){
+    case "needs_reauth": return `${srv} needs reconnecting. Reconnect it in claude.ai Settings → Connectors, then tap Refresh.`;
+    case "server_not_connected": case "server_not_found": return `${srv} isn't connected. Add it in claude.ai Settings → Connectors, then tap Refresh.`;
+    case "selection_required": return `You have more than one ${srv} connector. Pick one when claude.ai asks, then tap Refresh.`;
+    case "not_in_manifest": case "approval_required": case "consent_required": return `This page doesn't have permission to use ${srv}. Tap Refresh and allow it when asked.`;
+    case "blocked_by_policy": return `Your organisation's settings block ${srv} for this page.`;
+    case "server_unavailable": case "rate_limited": return `${srv} didn't respond. Try Refresh again in a moment.`;
+    case "tool_error": return `${srv} returned an error: ${String(e.message||"").slice(0,200)}`;
+    case "not_granted": case "capability_disabled": case "capability_removed": return `Connectors aren't available in this view. Open the page on claude.ai to read the Sheet live.`;
+    default: return `${srv} couldn't be reached (${e?.code||e?.message||"error"}).`;
+  }
+}
+function showMsg(html, err){ $("#msg").innerHTML = html ? `<div class="notice${err?" err":""}">${html}</div>` : ""; }
+
+/* ---------- Sheet ---------- */
+function linksFrom(payload){
+  const links={};
+  (unwrap(payload)?.sheets?.[0]?.data?.[0]?.rowData || []).forEach((rd,i)=>{
+    const c=rd?.values?.[0]; if(!c) return;
+    const u=c.hyperlink || (c.textFormatRuns||[]).map(t=>t?.format?.link?.uri).find(Boolean);
+    if(u) links[i+1]=u;
+  });
+  return links;
+}
+async function readSheet(){
+  const m = S.mcp;
+  const gl = range => m.callTool(SHEETS,"get_spreadsheet",{spreadsheetId:SHEET_ID, ranges:[range], includeGridData:true,
+      fields:["sheets.data.rowData.values.hyperlink","sheets.data.rowData.values.textFormatRuns"]},{cache:false});
+  const [vals, grid, tv, tgrid, ang] = await Promise.all([
+    m.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:READ_RANGE},{cache:false}),
+    gl(LINK_RANGE),
+    m.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:TT_RANGE},{cache:false}),
+    gl(TT_LINK_RANGE),
+    m.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:ANGLE_RANGE},{cache:false}).catch(()=>null)
+  ]);
+  const values = unwrap(vals.payload)?.values || [];
+  if(!values.length) throw {code:"tool_error", server:SHEETS, message:"The Posts tab came back empty."};
+  const ttValues = unwrap(tv.payload)?.values || [];
+  const angles = ang ? (unwrap(ang.payload)?.values || []) : [];
+  return {values, links:linksFrom(grid.payload), ttValues, ttLinks:linksFrom(tgrid.payload), angles};
+}
+function applyData(d, at, fromCache){
+  S.data = d;
+  S.ig = parsePosts(d.values, d.links||{});
+  S.tt = parseTikTok(d.ttValues||[], d.ttLinks||{});
+  joinPlatforms(S.ig, S.tt);
+  (d.angles||[]).slice(1).forEach(r=>{ if(r&&r[1]&&r[2]) S.savedKeys.add(String(r[1]).trim()+"|"+String(r[2]).trim()); });
+  recompute();
+  S.loadedAt=at; S.fromCache=fromCache;
+}
+function saveCache(){ lsSet(CACHE_KEY,{...S.data, at:S.loadedAt}); }
+function recompute(){ S.A = analyseAll(S.ig, S.tt, new Date(), S.baseline, S.spon); }
+const MED = () => S.baseline==="all" ? "the all-videos median" : "their series median";
+const MED1 = () => S.baseline==="all" ? "all-videos median" : "series median";
+function seg(attr, cur, opts, label){ return `<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button type="button" data-${attr}="${v}" class="${cur===v?"on":""}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`; }
+function modeBar(){
+  const O={plat:[["ig","IG"],["tt","TT"],["both","Both"]], base:[["series","Series"],["all","All"]], spon:[["include","Incl"],["exclude","Excl"]]};
+  const L={plat:"Platform", base:"Compare", spon:"Sponsored"}, LF={plat:"Platform", base:"Compare with", spon:"Sponsored"};
+  const V={plat:S.platform, base:S.baseline, spon:S.spon};
+  const nm=k=>O[k].find(x=>x[0]===V[k])[1];
+  const cyc=k=>`<button type="button" class="cyc" data-cyc="${k}" aria-label="${LF[k]}: ${nm(k)}. Tap to change."><span class="mono">${L[k]}<span class="lr" aria-hidden="true">‹›</span></span><b>${nm(k)}</b></button>`;
+  const hint = S.platform==="both"
+    ? "Each video is scored against its own platform's median, so IG and TT numbers compare like for like. Cross-platform figures use matched videos only."
+    : S.baseline==="all" ? "Every video vs your overall median on this platform. Strong series lift their hooks and formats." : "Every video vs its own series on this platform. Fair within a series; differences between series cancel out.";
+  return `<div class="modebar ${S.modeOpen?"open":""}"><div class="mb-top"><div class="mb-cyc">${["plat","base","spon"].map(cyc).join("")}</div></div>
+    <div class="mb-full">${[["plat","plat"],["base","base"],["spon","spon"]].map(([k,at])=>`<span class="mg"><span class="mono">${LF[k]}</span>${seg(at,V[k],O[k],LF[k])}</span>`).join("")}</div></div>`;
+}
+
+/* ---------- Refresh: re-read, tag new IG transcripts (W–Z), propose TT-only tags ---------- */
+function extractHook(text){
+  const m=String(text||"").match(/#+\s*\**\s*Hook\s*\**\s*\n+([\s\S]*?)(?=\n\s*#+\s|$)/i);
+  if(m) return m[1].replace(/\s+/g," ").trim();
+  return "";
+}
+function firstLine(text){ const t=String(text||"").replace(/^#.*$/gm,"").replace(/\s+/g," ").trim(); const m=t.match(/^(.{20,240}?[.?!])(\s|$)/); return m?m[1]:t.slice(0,200); }
+function knownTypes(){ const known=TYPES.slice(); [...S.ig,...S.tt].forEach(p=>{ if(p.type && !known.some(k=>k[0]===p.type)) known.push([p.type,"Added later."]); }); return known; }
+async function classify(hook, known){
+  const typeList = known.map(([n,d])=>`- ${n}: ${d}`).join("\n");
+  const examples = S.ig.filter(p=>p.type&&p.spoken).slice(0,40).map(p=>`"${p.spoken}" → ${p.type}`).join("\n");
+  const out = await S.sample.json(`You tag the spoken opening line (the hook) of a short-form video by the creator Sonny into ONE hook type.
+
+Hook types:
+${typeList}
+
+Already-tagged examples:
+${examples}
+
+Secondary tags (any that apply, or none): ${TAGS.join(", ")}.
+
+Hook to tag:
+"${hook}"
+
+Use an existing type whenever one fits. Only if none fits at all, invent a short new type name (2–4 words) and set new_type to true.
+Reply with JSON only: {"type": "...", "tags": "comma, separated", "new_type": false}`, {modelTier:"default"});
+  if(!out || typeof out.type!=="string" || !out.type.trim()) throw new Error("Claude didn't return a hook type.");
+  return {type:out.type.trim(), tags:String(out.tags||"").trim(), isNew:!!out.new_type};
+}
+async function readDoc(link){
+  const id=(String(link||"").match(/\/document\/d\/([A-Za-z0-9_-]+)/)||[])[1];
+  if(!id) throw {code:"tool_error", server:DRIVE, message:"The transcript link isn't a Google Doc."};
+  const doc=await S.mcp.callTool(DRIVE,"read_file_content",{fileId:id},{cache:false});
+  const dp=unwrap(doc.payload); return typeof dp==="string"?dp:(dp?.fileContent||"");
+}
+async function refresh(){
+  if(S.busy) return;
+  if(!S.mcp){ showMsg("Connectors aren't available in this view, so Refresh can't read the Sheet. Showing the last loaded data.", true); return; }
+  S.busy=true; setBtn(`<span class="spin"></span> Reading Sheet`);
+  let d;
+  try{ d = await readSheet(); }
+  catch(e){ S.busy=false; setBtn("Refresh"); showMsg(esc(errText(e,SHEETS))+(S.ig.length?" Showing the last loaded data.":""), true); render(); return; }
+  const at=Date.now(); applyData(d, at, false); saveCache(); showMsg("");
+  const todo = S.ig.filter(p=>!p.noVideo && !p.type && p.link);
+  if(!todo.length){ S.busy=false; setBtn("Refresh"); render(); toast("Sheet re-read. Nothing new to tag."); fillLines(); proposeTT(); return; }
+  if(!S.sample){ S.busy=false; setBtn("Refresh"); render(); showMsg(`${todo.length} post${todo.length>1?"s have":" has"} a transcript waiting to be tagged, but Claude isn't available in this view.`, true); return; }
+  const known=knownTypes();
+  let done=0; const fails=[];
+  for(const p of todo){
+    setBtn(`<span class="spin"></span> Tagging ${done+1} of ${todo.length}`);
+    try{
+      const hook=extractHook(await readDoc(p.link));
+      if(!hook) throw {code:"tool_error", server:DRIVE, message:"No \"## Hook\" heading found in the transcript."};
+      const c=await classify(hook, known);
+      if(c.isNew && !known.some(k=>k[0]===c.type)) known.push([c.type,"Added by Refresh."]);
+      const row=[hook,c.type,c.tags,sheetDate(new Date())];
+      await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Posts!W${p.r}:Z${p.r}`, values:[row]},{cache:false});
+      const vr=S.data.values[p.r-1]; if(vr){ while(vr.length<26) vr.push(""); vr[22]=row[0]; vr[23]=row[1]; vr[24]=row[2]; vr[25]=row[3]; }
+      done++;
+    }catch(e){ fails.push(`${p.title}: ${e?.code?errText(e,e.server||DRIVE):(e?.message||"failed")}`); }
+  }
+  applyData(S.data, at, false); saveCache();
+  S.busy=false; setBtn("Refresh"); render();
+  if(fails.length) showMsg(`Tagged ${done} of ${todo.length}. Couldn't tag:<br>${fails.map(esc).join("<br>")}`, true);
+  toast(`Tagged ${done} new post${done===1?"":"s"}`);
+  fillLines(); proposeTT();
+}
+function setBtn(h){ const b=$("#refreshBtn"); b.innerHTML=h; b.disabled=S.busy; }
+
+/* TT-only videos: Claude proposes a hook type from the transcript; nothing is written until Sonny approves */
+const ttTodo = () => S.tt.filter(t=>t.ttOnly && !t.ownType);
+async function proposeTT(){
+  if(S.ttBusy || !S.mcp) return;
+  const need = ttTodo().filter(t=>!S.ttProps[t.r]);
+  if(!need.length) return;
+  S.ttBusy=true; render();
+  const known=knownTypes();
+  for(const t of need){
+    const pr = S.ttProps[t.r] = {type:"", tags:"", hook:"", err:""};
+    try{
+      if(!t.link) throw new Error("No transcript link in column U, so pick the type yourself.");
+      const text=await readDoc(t.link);
+      pr.hook = extractHook(text) || firstLine(text);
+      if(!S.sample) throw new Error("Claude isn't available in this view, so pick the type yourself.");
+      if(!pr.hook) throw new Error("The transcript is empty, so pick the type yourself.");
+      const c=await classify(pr.hook, known); pr.type=c.type; pr.tags=c.tags;
+    }catch(e){ pr.err = e?.code ? errText(e, e.server||DRIVE) : (e?.message||"Couldn't propose a type."); }
+  }
+  S.ttBusy=false; render();
+}
+async function approveTT(r){
+  const t=S.tt.find(x=>x.r===r), pr=S.ttProps[r]; if(!t||!pr||!pr.type||S.ttSaving.has(r)) return;
+  if(!S.mcp){ toast("Connectors aren't available in this view."); return; }
+  S.ttSaving.add(r); render();
+  try{
+    const chk=await S.mcp.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:`TikTok!A${r}:Z${r}`},{cache:false});
+    const row=(unwrap(chk.payload)?.values||[[]])[0]||[];
+    if(String(row[1]||"").trim()!==t.url) throw {code:"tool_error", server:SHEETS, message:"TikTok rows have moved since this page loaded. Tap Refresh and try again."};
+    if(String(row[24]||"").trim()) throw {code:"already"};
+    const hdr=S.data.ttValues[0]||[];
+    if(!String(hdr[24]||"").trim()) await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:"TikTok!Y1:Z1", values:[["Hook Type","Hook Tags"]]},{cache:false});
+    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`TikTok!Y${r}:Z${r}`, values:[[pr.type, pr.tags||""]]},{cache:false});
+    while(hdr.length<26) hdr.push(""); hdr[24]="Hook Type"; hdr[25]="Hook Tags"; S.data.ttValues[0]=hdr;
+    const vr=S.data.ttValues[r-1]; if(vr){ while(vr.length<26) vr.push(""); vr[24]=pr.type; vr[25]=pr.tags||""; }
+    applyData(S.data, S.loadedAt, S.fromCache); saveCache(); delete S.ttProps[r]; toast("Tags saved to the TikTok tab");
+  }catch(e){
+    if(e?.code==="already"){ toast("Already tagged in the Sheet. Tap Refresh to see it."); }
+    else showMsg(/exceeds grid limits/i.test(String(e?.message||e))?"The TikTok tab has no columns Y and Z yet. Add two columns to the right of column X in the Sheet, then try again.":esc(errText(e,SHEETS)), true);
+  }
+  S.ttSaving.delete(r); render();
+}
+
+/* ---------- Claude's one-line readings for findings ---------- */
+function lineKey(f){ return S.baseline+"|"+f.id+"|"+hashStr(JSON.stringify(f.numbers)); }
+async function fillLines(){
+  if(!S.sample || !S.A || S.linesBusy) return;
+  const need = cur().findings.filter(f=>!S.lines[lineKey(f)]);
+  if(!need.length) return;
+  S.linesBusy=true; render();
+  try{
+    const out = await S.sample.json(`You write one plain sentence for each finding about the creator Sonny's short-form videos on Instagram and TikTok, explaining what the numbers say in everyday words.
+
+How the numbers work: each video's reach is its views against ${S.baseline==="all"?"the median of all his videos on the same platform":"the median of its own series on the same platform"}, so 1.00× is typical. IG uses organic views only (paid boosts removed). Engagement follows Mosseri's Reels signals: watch % and seconds watched, sends per reach and likes per reach, plus small weights for saves and comments, each against the same median. Group scores weight newer videos more. Cross-platform findings compare High-confidence IG/TT pairs of the same video.
+
+Rules:
+- Use ONLY the numbers given. Don't add causes, reasons, guesses about why, or advice.
+- One sentence each, under 30 words, British spelling, addressed to Sonny as "you/your".
+- Avoid these patterns: ${BANNED}.
+
+Findings:
+${need.map(f=>JSON.stringify({id:f.id, kind:f.kind, numbers:f.numbers})).join("\n")}
+
+Reply with JSON only: {"lines":[{"id":"...","line":"..."}]}`, {modelTier:"default"});
+    (out?.lines||[]).forEach(l=>{ const f=need.find(x=>x.id===l.id); if(f && l.line) S.lines[lineKey(f)]=String(l.line).trim(); });
+    lsSet(LINES_KEY, S.lines);
+  }catch(e){ /* the code-written headline stays */ }
+  S.linesBusy=false; render();
+}
+
+/* ---------- check list writes (AA–AF for one IG row) ---------- */
+function draftFor(p){
+  if(!S.drafts[p.r]) S.drafts[p.r] = {duration:p.duration!=null?Math.round(p.duration):null, format:p.format, variant:p.variant, title10:p.title10, cuts:p.cuts};
+  return S.drafts[p.r];
+}
+const draftOk = d => d.duration!=null && !!d.format && (d.format!=="Other" || !!d.variant) && !!d.title10 && d.cuts!=null;
+function writeFormatLocal(p, vals){ const vr=S.data.values[p.r-1]; if(vr){ while(vr.length<32) vr.push(""); vr[26]=String(vals[0]); vr[27]=vals[1]; vr[28]=vals[2]; vr[29]=vals[3]; vr[30]=String(vals[4]); vr[31]=vals[5]; } }
+async function confirmRow(r){
+  const p=S.ig.find(x=>x.r===r); if(!p || p.checked || S.saving.has(r)) return;
+  if(!S.mcp){ toast("Connectors aren't available in this view."); return; }
+  const d=draftFor(p);
+  if(!draftOk(d)){ toast(d.format==="Other"&&!d.variant?"Add a variant for Other.":"Fill in the required fields first."); return; }
+  S.saving.add(r); render();
+  try{
+    const chk = await S.mcp.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:`Posts!B${r}:AF${r}`},{cache:false});
+    const row = (unwrap(chk.payload)?.values||[[]])[0]||[];
+    if(String(row[0]||"").trim()!==p.url) throw {code:"tool_error", server:SHEETS, message:"Rows have moved since this page loaded. Tap Refresh and try again."};
+    if(String(row[30]||"").trim()){ throw {code:"already"}; }
+    const vals=[Math.round(d.duration), d.format, d.variant||"", d.title10, Math.round(d.cuts), sheetDate(new Date())];
+    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Posts!AA${r}:AF${r}`, values:[vals]},{cache:false});
+    writeFormatLocal(p, vals); applyData(S.data, S.loadedAt, S.fromCache); saveCache(); toast("Confirmed");
+  }catch(e){
+    if(e?.code==="already"){ toast("Already confirmed. Nothing changed."); }
+    else showMsg(esc(errText(e,SHEETS)), true);
+  }
+  S.saving.delete(r); render();
+}
+async function approveAll(){
+  if(S.approving) return;
+  if(!S.mcp){ toast("Connectors aren't available in this view."); return; }
+  const list=checkList().filter(p=>draftOk(draftFor(p)));
+  if(!list.length){ toast("Nothing is ready yet. Fill in the required fields first."); return; }
+  S.approving=true; let ok=0, same=0, failMsg="";
+  const btn=()=>$("#approveBtn");
+  if(btn()){ btn().disabled=true; btn().innerHTML=`<span class="spin"></span> Checking Sheet`; }
+  try{
+    const snap=await S.mcp.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:"Posts!B1:AF400"},{cache:false});
+    const rows=unwrap(snap.payload)?.values||[];
+    for(let i=0;i<list.length;i++){
+      const p=list[i], d=draftFor(p), row=rows[p.r-1]||[];
+      if(btn()) btn().innerHTML=`<span class="spin"></span> Approving ${i+1} of ${list.length}`;
+      if(String(row[0]||"").trim()!==p.url) throw {code:"tool_error", server:SHEETS, message:"Rows have moved since this page loaded. Tap Refresh and try again."};
+      if(String(row[30]||"").trim()){ same++; continue; }
+      const vals=[Math.round(d.duration), d.format, d.variant||"", d.title10, Math.round(d.cuts), sheetDate(new Date())];
+      await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Posts!AA${p.r}:AF${p.r}`, values:[vals]},{cache:false});
+      writeFormatLocal(p, vals); ok++;
+    }
+  }catch(e){ failMsg=errText(e,SHEETS); }
+  S.approving=false;
+  applyData(S.data, S.loadedAt, S.fromCache); saveCache(); render();
+  if(failMsg) showMsg(`${ok} approved before it stopped. ${esc(failMsg)}`, true);
+  else { showMsg(""); toast(`Approved ${ok}${same?`, ${same} were already done`:""}`); }
+}
+function refreshApprove(){ const b=$("#approveBtn"); if(!b||S.approving||!S.A) return; const n=checkList().filter(p=>draftOk(draftFor(p))).length; b.disabled=!n; b.textContent=`Approve all (${n} ready)`; }
+document.addEventListener("input", ()=>refreshApprove());
+
+/* ---------- angles ---------- */
+async function genAngles(){
+  const input=S.angleInput.trim(); if(!input||S.angleBusy||!S.sample) return;
+  S.angleBusy=true; S.angleErr=""; S.angles=[]; render();
+  const P = S.platform==="tt"?"tt":"ig", A=S.A[P];
+  const lb=A.hookTypes.map((t,i)=>`${i+1}. ${t.name}: reach ${fmtX(t.score)}, engagement ${fmtX(t.res)}; ${t.beatPct}% of ${t.n} videos beat ${MED()}${t.small?" (small sample)":""}; ${leanFor(S.A.both,t.name).text}\n${t.posts.slice(0,3).map(p=>`    • "${p.spoken||p.title}" (${p.series}; ${fmtN(p.views)} views)`).join("\n")}`).join("\n");
+  const fnd=[...A.findings, ...S.A.both.findings].map(f=>`- ${S.lines[lineKey(f)]||f.headline}`).join("\n");
+  const names=A.hookTypes.map(t=>t.name);
+  try{
+    const out=await S.sample.json(`You help Sonny, a London-based short-form video creator (brand analysis, marketing commentary, fashion, beauty, culture), find new hook ANGLE DIRECTIONS for an upcoming video.
+
+Topic or brand: "${input}"
+
+His hook-type leaderboard on ${PLAT[P]} (reach = views vs ${S.baseline==="all"?"the median of all his videos":"each video's own series median"}; engagement = watch % and seconds, sends per reach, likes per reach, plus a little for saves and comments, vs the same median; 1.00× = typical; each line ends with that type's IG vs TT lean):
+${lb}
+
+What's working lately (findings from his data):
+${fnd}
+
+Give 6 angle directions for this topic. Rules:
+- Each angle is ONE line describing the direction, never finished hook wording, a quoted opening line or a script line.
+- Each builds on exactly one hook type from: ${names.join(" | ")}. Lean towards the stronger types and the findings, but include at least one from outside the top three.
+- Don't invent statistics or facts about the topic. Facts about his performance may only come from the data above.
+- Avoid these patterns in your own wording: ${BANNED}.
+- "why" is one short plain sentence on what this angle is based on, using his numbers where relevant.
+
+Reply with JSON only: {"angles":[{"angle":"...","type":"...","why":"..."}]}`, {modelTier:"default"});
+    S.angles=(Array.isArray(out?.angles)?out.angles:[]).filter(a=>a&&a.angle).slice(0,8).map(a=>{ const type=String(a.type||"").trim(); return {angle:String(a.angle).trim(), type, why:String(a.why||"").trim(), input, lean:leanFor(S.A.both,type)}; });
+    if(!S.angles.length) S.angleErr="Claude didn't return any angles. Try again.";
+  }catch(e){ S.angleErr = e?.code==="rate_limited"?"Too many requests just now. Wait a minute, then try again.":"Couldn't generate angles. Try again."; }
+  S.angleBusy=false; render();
+}
+async function saveAngle(i){
+  const a=S.angles[i]; if(!a) return; const key=a.input+"|"+a.angle;
+  if(S.savedKeys.has(key)||a.saving) return;
+  if(!S.mcp){ toast("Connectors aren't available in this view."); return; }
+  a.saving=true; render();
+  const notes=[a.why, a.lean.text+"."].filter(Boolean).join(" ");
+  try{ await S.mcp.callTool(SHEETS,"append_values",{spreadsheetId:SHEET_ID, range:"Angles!A1", values:[[sheetDate(new Date()), a.input, a.angle, a.type, notes]]},{cache:false}); S.savedKeys.add(key); toast("Saved to the Angles tab"); }
+  catch(e){ showMsg(esc(errText(e,SHEETS))+(e?.code==="server_unavailable"?" It may have saved anyway, so check the Angles tab before saving again.":""), true); }
+  a.saving=false; render();
+}
+
+/* ---------- view pieces ---------- */
+const CRUMB_MAX=24;
+function crumbsHtml(parts){ if(!parts||!parts.length) return ""; const tr=s=>{ s=String(s); return s.length>CRUMB_MAX?s.slice(0,CRUMB_MAX-1).trimEnd()+"…":s; };
+  return `<nav class="crumbs" aria-label="Breadcrumb">${parts.map((p,i)=>{ const t=`${esc(tr(p[0]))}`, ti=String(p[0]).length>CRUMB_MAX?` title="${esc(p[0])}"`:""; return i===parts.length-1?`<b${ti}>${t}</b>`:`<a href="#${p[1]}"${ti}>${t}</a>`; }).join("<span>›</span>")}</nav>`; }
+function crumbs(parts){ S.crumbs=parts; return ""; }
+function tabs(cur){
+  return `<nav class="tabs">${TABS.map(([h,l])=>`<a href="#${h}" ${cur===h?'aria-current="page"':""}>${l}</a>`).join("")}<a href="#angles" class="cta-tab" ${cur==="angles"?'aria-current="page"':""}>Get angles →</a></nav>`;
+}
+function checkCount(){ return checkList().length + ttTodo().length; }
+function taskCard(){
+  const nIg=checkList().length, nTt=ttTodo().length, n=nIg+nTt; if(!n) return "";
+  const what=[nIg?`${nIg} format${nIg===1?"":"s"} to confirm`:"", nTt?`${nTt} TT-only video${nTt===1?"":"s"} to tag`:""].filter(Boolean).join(", ");
+  return `<div class="task"><div><b>${n} video${n===1?"":"s"} to check</b><span>${what}. Confirmed data counts in the findings.</span></div><a class="btn hi sm" href="#check">Check now</a></div>`;
+}
+function pills(p, opts={}){
+  const out=[];
+  if(opts.plat) out.push(`<span class="pill plat">${p.platform==="tt"?"TT":"IG"}</span>`);
+  if(p.sponsored) out.push('<span class="pill spon">Sponsored</span>');
+  if(p.boosted) out.push('<span class="pill boost">boosted</span>');
+  if(p.tier&&p.tier!=="average") out.push(`<span class="pill t-${p.tier}">${p.tier}</span>`);
+  if(p.repost) out.push('<span class="pill cut">repost</span>');
+  else if(p.diffCut) out.push('<span class="pill cut">different cut</span>');
+  if(p.ttOnly) out.push('<span class="pill cut">TT only</span>');
+  if(S.platform==="both" && p.diverged) out.push(`<span class="pill div">${esc(p.diverged)}</span>`);
+  return out.join("");
+}
+function postRow(p, extra){
+  const both=S.platform==="both";
+  return `<a class="prow" href="${href(p)}" data-ctx="${esc(extra||"")}">
+    <span><span class="q">${esc(p.title)}</span>
+    <span class="m">${both?`<span>${p.platform==="tt"?"TT":"IG"}</span><span>·</span>`:""}<span>${esc(p.series)}</span><span>·</span><span>${esc(p.dateText)}</span><span>·</span><span>${fmtN(p.views)} views</span>${pills(p)}</span></span>
+    <span class="ws2"><b class="${p.reachRatio>1?"up":"down"}">${fmtX(p.reachRatio)}</b><small>eng ${fmtX(p.resonance)}</small></span></a>`;
+}
+function factorChips(p){
+  const A=S.A[p.platform]; if(!A) return ""; const out=[];
+  ["hook","subject","length","format","variant","format-title","format-cuts"].forEach(k=>{
+    const f=A.F[k]; if(!f) return;
+    const v = (f.format && !p.confirmed) ? null : f.get(p)[0];
+    if(k==="variant" && !v) return;
+    out.push(`<span class="chip"><i>${esc(f.name)}</i>${v?esc(v):'<em>–</em>'}</span>`);
+  });
+  return `<div class="chips">${out.join("")}</div>`;
+}
+function trendLine(t){
+  const w=x=>x.ok?`${fmtX(x.score)} <small>(${x.n} videos, ${x.beatPct}% above)</small>`:`<span class="few">too few</span> <small>(${x.n} video${x.n===1?"":"s"})</small>`;
+  return `<div class="trend"><div><span class="mono">Before</span>${w(t.before)}</div><div><span class="mono">Last ${CFG.TREND_MONTHS} months</span>${w(t.recent)}</div></div>`;
+}
+function sc2(g){
+  return `<span class="sc2"><span><b>${fmtX(g.score)}</b><i>Reach</i></span><span><b>${fmtX(g.res)}</b><i>Engagement</i></span>${S.platform==="tt"?`<span><b>${g.follows1k!=null?g.follows1k.toFixed(2):"–"}</b><i>Follows/1k</i></span>`:""}</span>`;
+}
+function sc4(g){
+  const c=(x,k)=>x?fmtX(x[k]):"–";
+  return `<span class="sc4"><i></i><i>Reach</i><i>Eng</i><span class="pl">IG</span><b>${c(g.ig,"score")}</b><b>${c(g.ig,"res")}</b><span class="pl">TT</span><b>${c(g.tt,"score")}</b><b>${c(g.tt,"res")}</b></span>`;
+}
+const leanTxt = g => g.lean==null ? (g.nPairs<CFG.LEAN_MIN_PAIRS?"too few matches for a lean":"no clear lean") : g.lean>=CFG.LEAN_RATIO?`leans TT ${g.lean.toFixed(2)}×`: g.lean<=1/CFG.LEAN_RATIO?`leans IG ${(1/g.lean).toFixed(2)}×`:"no clear lean";
+
+/* Reach vs Engagement scatter: log axes, 1.0 lines, tier colours, tap a dot for the video */
+function scatter(items, o={}){
+  const pts=items.filter(p=>p.reachRatio>0&&p.resonance>0);
+  const missing=items.length-pts.length;
+  if(pts.length<3) return `<p class="small-note">Not enough videos with engagement data to plot yet.</p>`;
+  const W=o.W||340,H=o.H||262,L=34,R=8,T=8,B=36;
+  const lx=pts.map(p=>Math.log10(p.reachRatio)), ly=pts.map(p=>Math.log10(p.resonance));
+  const dom=(a,pad)=>[Math.min(...a,-pad)-0.12, Math.max(...a,pad)+0.12];
+  const [x0,x1]=dom(lx,0.5), [y0,y1]=dom(ly,0.3);
+  const X=v=>L+(Math.log10(v)-x0)/(x1-x0)*(W-L-R), Y=v=>H-B-(Math.log10(v)-y0)/(y1-y0)*(H-T-B);
+  const ticks=(a,b)=>[0.01,0.03,0.1,0.3,1,3,10,30,100].filter(t=>Math.log10(t)>=a&&Math.log10(t)<=b);
+  const tl=t=>t<1?String(t).replace(/^0/,""):t+"×";
+  const both=false;
+  const dots=pts.sort((a,b)=>(a.tier==="average")-(b.tier==="average")).reverse().map((p,i)=>{
+    const x=X(p.reachRatio).toFixed(1), y=Y(p.resonance).toFixed(1), fill=`var(--t-${p.tier==="average"?"avg":p.tier})`;
+    const mark = both&&p.platform==="tt" ? `<rect x="${(x-4.5).toFixed(1)}" y="${(y-4.5).toFixed(1)}" width="9" height="9" rx="1.5" style="fill:${fill}"/>` : `<circle cx="${x}" cy="${y}" r="4.8" style="fill:${fill}"/>`;
+    if(o.modal) return `<g class="sd" data-i="${i}" tabindex="0" role="button" aria-label="${esc(p.title)}: reach ${fmtX(p.reachRatio)}, engagement ${fmtX(p.resonance)}"><circle cx="${x}" cy="${y}" r="12" class="tap"/>${mark}</g>`;
+    return `<a href="${href(p)}" aria-label="${esc(p.title)}: reach ${fmtX(p.reachRatio)}, engagement ${fmtX(p.resonance)}"><title>${esc(p.title)}${p.rng?` (${p.rng})`:""} · reach ${fmtX(p.reachRatio)} · engagement ${fmtX(p.resonance)}</title><circle cx="${x}" cy="${y}" r="12" class="tap"/>${mark}</a>`;
+  }).join("");
+  if(o.modal) S.scatPts=pts;
+  const q=(x,y,a,t,bot)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="qc">${t}</text>`;
+  return `<figure class="scatter"><svg ${o.px?`style="width:${W}px;height:${H}px;max-width:none"`:""} viewBox="0 0 ${W} ${H}" role="img" aria-label="Reach against engagement for ${pts.length} videos">
+    ${ticks(x0,x1).map(t=>`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H-B}" class="${t===1?"one":"grid"}"/><text x="${X(t)}" y="${H-B+13}" text-anchor="middle" class="ax">${tl(t)}</text>`).join("")}
+    ${ticks(y0,y1).map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" class="${t===1?"one":"grid"}"/><text x="${L-4}" y="${Y(t)+3}" text-anchor="end" class="ax">${tl(t)}</text>`).join("")}
+    ${q(W-R-4,T+11,"end","Broad · high")}${q(W-R-4,H-B-5,"end","Broad · low")}${q(L+4,T+11,"start","Narrow · high")}${q(L+4,H-B-5,"start","Narrow · low")}
+    <text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle" class="ax ttl">REACH</text><text transform="translate(9 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" class="ax ttl">ENGAGEMENT</text>${dots}</svg>
+    ${o.modal?"":`<figcaption>${S.platform==="both"?`<span>One dot per matched video, IG and TT blended</span>`:""}${missing?`<span>${missing} without enough engagement data not shown</span>`:""}</figcaption>`}</figure>
+    ${o.modal?"":`<p class="small-note hintable">Tap the chart to expand it, then tap a dot for that video. Dashed lines at 1.00× = ${MED1()}. Each dot is one video. <b>Across is reach</b>: how many people it got to against your typical video, narrow on the left and broad on the right. <b>Up is engagement</b>: how much viewers did with it, a blend of watch time, sends and likes (plus a little for saves and comments), low at the bottom and high at the top. The dashed lines mark your typical video. <b>Broad reach with high engagement</b> reached more people and got a strong reaction. <b>Broad reach with low engagement</b> reached plenty but viewers did little with it. <b>Narrow reach with high engagement</b> reached fewer people, but those who saw it shared, saved or watched through. <b>Narrow reach with low engagement</b> did neither.</p>`}`;
+}
+
+/* ---------- views ---------- */
+function viewHome(){
+  const A=cur(); const F=A.findings;
+  const KIND={gap:"Pattern",trend:"Trend",pair:"Combination",outlier:"Outlier",mismatch:"Reach vs engagement",skew:"Platform skew",diverged:"Diverged"};
+  const items=F.map((f,i)=>{
+    const key=S.platform+"f"+i, open=S.open.has(key), line=S.lines[lineKey(f)];
+    const ev=f.posts.slice(0,8).map(p=>postRow(p,"home")).join("");
+    return `<li class="fnd ${open?"open":""}">
+      <button type="button" data-open="${key}" aria-expanded="${open}">
+        <span class="kind mono">${KIND[f.kind]||f.kind}</span>
+        <span class="hd">${esc(f.headline)}</span>
+        ${line?`<span class="ln">${esc(line)}</span>`:S.linesBusy?`<span class="ln muted"><span class="spin"></span> Claude is reading the numbers…</span>`:""}
+      </button>
+      <div class="ev">${f.posts.length>8?`<p class="small-note">Showing 8 of ${f.posts.length} videos.</p>`:""}<div class="posts">${ev}</div>
+        ${f.factor&&A.F[f.factor]&&f.kind!=="outlier"&&f.kind!=="diverged"?`<p style="margin-top:8px"><a class="btn ghost xs" href="#explore-${f.factor}--${slug(f.group)}">Open ${esc(f.group)} in Explore</a></p>`:""}</div>
+    </li>`;
+  }).join("");
+  return tabs("observations")+`<p class="lede">Up to ${CFG.MAX_FINDINGS} things that stand out in your ${S.platform==="both"?"IG and TT matches":PL[S.platform]+" numbers"}, newest data first. Tap one for the videos behind it.</p>
+    ${F.length?`<ol class="fnds">${items}</ol>`:`<p class="status">Nothing stands out yet.</p>`}`;
+}
+const rankOpts=()=>[["reach","Reach"],["eng","Engagement"]].concat(S.platform==="tt"?[["follows","Follows"]]:[]);
+const effRank=()=>rankOpts().some(o=>o[0]===S.rankBy)?S.rankBy:"reach";
+function rankSeg(){ const o=rankOpts(), r=effRank(), nm=o.find(x=>x[0]===r)[1]; return `<button type="button" class="cyc fsel" data-cyc="rank" aria-label="Rank by: ${nm}. Tap to change."><span class="mono">Rank by<span class="lr" aria-hidden="true">‹›</span></span><b>${nm}</b></button>`; }
+function factorChipsNav(attr, curKey, F){
+  const ks=FACTOR_ORDER.filter(k=>F[k]), open=S.ddOpen;
+  return `<div class="toolbar"><div class="fsel box dd ${open?"open":""}"><button type="button" class="dd-btn" data-dd="${attr}" aria-haspopup="listbox" aria-expanded="${open}"><span class="mono">Break down by</span><b>${esc(F[curKey].name)}</b><span class="chev"><svg class="cv" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>${open?`<ul class="dd-list" role="listbox" aria-label="Break down by">${ks.map(k=>`<li><button type="button" role="option" class="${k===curKey?"on":""}" aria-selected="${k===curKey}" data-ddpick="${k}" data-ddattr="${attr}">${esc(F[k].name)}<span aria-hidden="true">${k===curKey?"✓":""}</span></button></li>`).join("")}</ul>`:""}</div>${rankSeg()}</div>`;
+}
+const beatTxt = g => { const k=Math.round((g.beatPct||0)*g.n/100); return `${k} of ${g.n} vid${g.n===1?"":"s"} above avg.`; };
+const leanPlain = g => g.lean==null ? (g.nPairs<CFG.LEAN_MIN_PAIRS?"Too few matches to tell":"No clear lean either way") : g.lean>=CFG.LEAN_RATIO?"Leans towards TikTok": g.lean<=1/CFG.LEAN_RATIO?"Leans towards Instagram":"No clear lean either way";
+function groupRows(f, ranked){
+  const both=S.platform==="both", rk=effRank();
+  const val = g => both ? (rk==="eng"?g.eng:g.reach) : rk==="eng"?g.res : rk==="follows"?g.follows1k : g.score;
+  const groups = f.groups.slice().sort((a,b)=>(a.small?1:0)-(b.small?1:0) || (val(b)??-1)-(val(a)??-1));
+  const max=rk==="follows"?Math.max(0.0001,...groups.map(g=>val(g)||0)):Math.min(4,Math.max(2,...groups.map(g=>val(g)||0)));
+  const meter=g=>`<span class="meter" aria-hidden="true"><i style="width:${Math.min(100,100*(val(g)||0)/max)}%"></i>${rk==="follows"?"":`<s style="left:${100/max}%"></s>`}</span>`;
+  const lab = rk==="eng"?"Engagement":rk==="follows"?"Follows/1k":"Reach";
+  const big = g => `<span class="sc1"><b>${rk==="follows"?(g.follows1k!=null?g.follows1k.toFixed(2):"–"):fmtX(val(g))}</b><i>${lab}</i></span>`;
+  if(both){ const k=rk==="eng"?"res":"score"; return `<ol class="lb ${ranked?"":"norank"} both">${groups.map((g,i)=>`<li><a href="#explore-${f.key}--${slug(g.name)}">${ranked?`<span class="rk">${i+1}</span>`:""}
+      <span><span class="nm">${esc(g.name)}</span>${g.small?' <span class="pill small">small sample</span>':""}<span class="hl">${g.nPairs} matched vid${g.nPairs===1?"":"s"} · ${leanPlain(g)}</span><span class="hl">${lab}: Instagram ${fmtX(g.ig?.[k])} · TikTok ${fmtX(g.tt?.[k])}</span></span>
+      ${big(g)}${meter(g)}</a></li>`).join("")}</ol>`; }
+  return `<ol class="lb ${ranked?"":"norank"}">${groups.map((g,i)=>`<li><a href="#explore-${f.key}--${slug(g.name)}">${ranked?`<span class="rk">${i+1}</span>`:""}
+      <span><span class="nm">${esc(g.name)}</span>${g.small?' <span class="pill small">small sample</span>':""}<span class="hl">${beatTxt(g)}${S.platform==="ig"&&g.skip!=null?` · skip rate ${fmtPct(g.skip)}${g.skipN<g.n?` (${g.skipN} of ${g.n} vids)`:""}`:""}${g.resN<g.n?` · engagement from ${g.resN}`:""}${g.trend&&g.trend.recent.ok&&g.trend.before.ok?` · ${fmtX(g.trend.before.score)} → ${fmtX(g.trend.recent.score)} lately`:""}</span></span>
+      ${big(g)}${meter(g)}</a></li>`).join("")}</ol>`;
+}
+function viewLeaderboard(){
+  const A=cur(); const f=A.F[S.lbFactor]||A.F.hook;
+  const lede = S.platform==="both"
+    ? `Groups ranked by how many matched videos they have. Reach and engagement blend each video's IG and TT scores. Each side is scored against its own platform's median; the lean compares the group's TT-to-IG split with your usual split.`
+    : `${f.name} groups on ${PL[S.platform]}, ranked by ${S.rankBy==="eng"?"engagement":"reach"}. Reach is views against ${MED()}; engagement blends watch % ${CFG.W_WATCH*100}%, seconds watched ${CFG.W_SECS*100}%, send rate ${CFG.W_SHARE*100}%, like rate ${CFG.W_LIKE*100}%, save rate ${CFG.W_SAVE*100}% and comment rate ${CFG.W_COMMENT*100}% against the same median (sends and likes per reach, after Mosseri). Newer videos count more.`;
+  return tabs("lb")+`<p class="lede">${lede}</p>${factorChipsNav("btn",f.key,A.F)}
+    ${f.groups.length?groupRows(f,true):`<p class="status">No groups yet.</p>`}
+    <div class="legend">${S.platform!=="both"?`<span><s></s>1.00× = ${MED1()}</span>`:""}${S.platform==="tt"?"<span>Follows/1k = new follows per 1,000 reached.</span>":""}${S.platform==="ig"?"<span>IG reach uses organic views only.</span><span>Skip rate = share of views that left in the first 3 seconds; lower is better.</span>":""}</div>`;
+}
+function groupPage(f, g, base, crumbsArr){
+  const def=f.key==="hook"?((TYPES.find(x=>x[0]===g.name)||[])[1]||""):"";
+  if(S.platform==="both"){
+    const P=g.pairs.slice().sort((a,b)=>(b.ig.date||0)-(a.ig.date||0));
+    return crumbs(crumbsArr)+`<div class="thead"><h2>${esc(g.name)}</h2><p class="sub">${g.nPairs} matched video${g.nPairs===1?"":"s"}. ${leanPlain(g)}.${def?" "+esc(def):""}</p></div>
+      <div class="figs">
+        <div class="fig"><b>${fmtX(g.reach)}</b><span>reach, IG and TT blended</span></div><div class="fig"><b>${fmtX(g.eng)}</b><span>engagement, blended</span></div>
+        <div class="fig"><b>${fmtX(g.ig?.score)}</b><span>IG reach</span></div><div class="fig"><b>${fmtX(g.tt?.score)}</b><span>TT reach</span></div>
+      </div>
+      ${g.small?`<p class="small-note"><span class="pill small">small sample</span> Fewer than ${CFG.SMALL} matches, so read this one loosely.</p>`:""}
+      <div class="sech"><h3>Matches</h3><span class="hint">Newest first · IG vs TT reach</span></div>
+      <div class="posts">${P.map(x=>`<a class="prow" href="${href(x.ig)}"><span><span class="q">${esc(x.ig.title)}</span><span class="m"><span>${esc(x.ig.dateText)}</span>${x.diverged?`<span class="pill div">${esc(x.diverged)}</span>`:""}</span></span><span class="ws2"><b>${fmtX(x.ig.reachRatio)}</b><small>TT ${fmtX(x.tt.reachRatio)}</small></span></a>`).join("")||'<p class="status" style="padding:10px">No pairs.</p>'}</div>`;
+  }
+  return crumbs(crumbsArr)+`<div class="thead"><h2>${esc(g.name)}</h2><p class="sub">${Math.round((g.beatPct||0)*g.n/100)} of its ${g.n} ${PL[S.platform]} video${g.n===1?"":"s"} were above typical.${def?" "+esc(def):""}</p></div>
+    <div class="figs">
+      <div class="fig"><b>${fmtX(g.score)}</b><span>reach, recency-weighted</span></div>
+      <div class="fig"><b>${fmtX(g.res)}</b><span>engagement${g.resN<g.n?` (${g.resN} of ${g.n} vids)`:""}</span></div>
+      <div class="fig"><b>${g.beat} of ${g.n}</b><span>beat ${MED()}</span></div>
+      <div class="fig"><b>${fmtN(g.medViews)}</b><span>median ${S.platform==="ig"?"organic ":""}views</span></div>
+      ${S.platform==="ig"?`<div class="fig"><b>${fmtPct(g.skip)}</b><span>${g.skip==null?"no skip rate data for these vids":`median skip rate, lower is better${g.skipN<g.n?` · based on ${g.skipN} of ${g.n} vids`:""}`}</span></div>`:""}
+      ${S.platform==="tt"?`<div class="fig"><b>${g.follows1k!=null?g.follows1k.toFixed(2):"–"}</b><span>new follows per 1k reach</span></div>`:""}
+    </div>
+    ${g.small?`<p class="small-note"><span class="pill small">small sample</span> Fewer than ${CFG.SMALL} videos, so read this one loosely.</p>`:""}
+    ${f.format&&f.unconfirmed?`<p class="small-note">${f.unconfirmed} unconfirmed video${f.unconfirmed===1?" isn't":"s aren't"} counted. <a href="#check">Check them</a></p>`:""}
+    <div class="sech"><h3>Trend</h3><span class="hint">Each window needs ${CFG.MIN_WINDOW}+ videos</span></div>${trendLine(g.trend)}
+    <div class="sech"><h3>Videos</h3><span class="hint">Best reach first</span></div>
+    <div class="posts">${g.posts.map(p=>postRow(p,base)).join("")}</div>`;
+}
+function viewLbType(s){
+  const f=cur().F.hook, g=f.groups.find(x=>slug(x.name)===s);
+  if(!g) return crumbs([["Leaderboard","lb"]])+`<p class="status">That hook type isn't in the data for this platform.</p>`;
+  S.ctx={label:"Leaderboard", tab:"lb", group:g.name, groupHash:"lb-"+s};
+  return groupPage(f,g,"lb-"+s,[["Leaderboard","lb"],[g.name]]);
+}
+function lately(){
+  const A=cur(); if(S.platform==="both") return "";
+  const rows=[];
+  for(const k of ["hook","subject","format","series"]){
+    const f=A.F[k]; if(!f) continue;
+    f.groups.forEach(g=>{ const t=g.trend; if(t&&t.recent.ok) rows.push({f, g, s:t.recent.score, n:t.recent.n}); });
+  }
+  rows.sort((a,b)=>b.s-a.s);
+  const top=rows.filter(r=>r.s>1).slice(0,3);
+  if(!top.length) return "";
+  return `<div class="sech"><h3>What's working lately</h3><span class="hint">Last ${CFG.TREND_MONTHS} months, ${CFG.MIN_WINDOW}+ videos</span></div>
+    <ol class="lb norank">${top.map(r=>`<li><a href="#explore-${r.f.key}--${slug(r.g.name)}"><span><span class="nm">${esc(r.g.name)}</span><span class="hl" style="display:block">${esc(r.f.name)} · ${r.n} recent vids</span></span><span class="sc2"><span><b>${fmtX(r.s)}</b><i>Recent reach</i></span><span><b>${fmtX(r.g.trend.recent.res)}</b><i>Engagement</i></span></span></a></li>`).join("")}</ol>`;
+}
+function viewExplore(rest){
+  const A=cur(); const [fk, gs]=rest.split("--");
+  const f=A.F[fk||"hook"] || A.F.hook;
+  if(fk && gs){
+    const g=f?.groups.find(x=>slug(x.name)===gs);
+    if(!g) return crumbs([["Explore","explore"]])+`<p class="status">That group isn't in the data for this platform.</p>`;
+    S.ctx={label:"Explore", tab:"explore", group:g.name, groupHash:`explore-${fk}--${gs}`};
+    return groupPage(f,g,`explore-${fk}--${gs}`,[["Explore","explore"],[f.name,"explore-"+fk],[g.name]]);
+  }
+  return tabs("explore")+`${lately()}
+    ${factorChipsNav("hash",f.key,A.F)}${S.platform==="both"?`<p class="small-note">Matched videos only.</p>`:""}
+    ${f.format&&S.platform!=="both"?`<p class="small-note hintable">Only confirmed videos count here.${f.unconfirmed?` ${f.unconfirmed} not yet confirmed. <a href="#check">Check them</a>`:""}</p>`:""}
+    ${f.key==="length"&&f.bands?`<p class="small-note hintable">Bands split your durations into thirds.</p>`:""}
+    ${!f.groups.length?`<p class="status">${f.format||f.key==="length"?"No format data yet for this factor.":"No groups yet."}</p>`:groupRows(f,false)}`;
+}
+function viewOutliers(){
+  const A=cur(); S.ctx={label:"Outliers", tab:"outliers"};
+  const both=S.platform==="both";
+  const block=(arr, title, hint)=>`<div class="sech"><h3>${title} <small>${arr.length}</small></h3><span class="hint">${hint}</span></div>
+    ${arr.length?`<div class="olist">${arr.map(p=>`<div class="orow"><a href="${href(p)}" class="ot"><span class="q">${esc(p.title)}</span><span class="m">${both?(p.platform==="tt"?"TT · ":"IG · "):""}${esc(p.series)} · ${esc(p.dateText)} · ${fmtN(p.views)} ${p.platform==="ig"?"organic ":""}views vs ${fmtN(p.medViews)} ${MED1()} ${pills(p)}</span></a><b class="ox t-${p.tier}">${fmtX(p.reachRatio)}</b>${factorChips(p)}</div>`).join("")}</div>`:`<p class="status">None.</p>`}`;
+  const chips = both ? `<div class="fchips"><button type="button" class="fchip" data-outv="outliers" ${S.outView!=="diverged"?'aria-current="true"':""}>Hits &amp; flops</button><button type="button" class="fchip" data-outv="diverged" ${S.outView==="diverged"?'aria-current="true"':""}>Diverged <small>${A.diverged.length}</small></button></div>` : "";
+  if(both && S.outView==="diverged"){
+    return tabs("outliers")+`<p class="lede">matched videos where one platform's reach was ${CFG.DIVERGE}× or more the other's, each against its own platform's median. Medium and Partial matches are left out because the cuts differ.</p>${chips}
+      ${A.diverged.length?`<div class="olist">${A.diverged.map(x=>`<div class="orow"><a href="${href(x.ig)}" class="ot"><span class="q">${esc(x.ig.title)}</span><span class="m">${esc(x.ig.dateText)} · IG ${fmtN(x.ig.views)} organic · TT ${fmtN(x.tt.views)} <span class="pill div">${esc(x.diverged)}</span></span></a><b class="ox">${x.spread.toFixed(1)}×</b><div class="dv"><a href="${href(x.ig)}"><i>IG</i>${fmtX(x.ig.reachRatio)}</a><a href="${href(x.tt)}"><i>TT</i>${fmtX(x.tt.reachRatio)}</a></div></div>`).join("")}</div>`:`<p class="status">No pairs diverged.</p>`}`;
+  }
+  return tabs("outliers")+`<p class="lede">${both?"IG and TT":PL[S.platform]} videos whose ${S.platform==="ig"?"organic ":""}views were ${CFG.HIT}× or more, or a third or less, of ${MED()}. Newest first, with each video's factors side by side.</p>${chips}
+    ${block(A.hits,"Hits",`${CFG.HIT}× or more`)}${block(A.flops,"Flops","⅓ or less")}`;
+}
+function viewPost(r, plat){
+  const p=(plat==="tt"?S.tt:S.ig).find(x=>x.r===+r);
+  const c=S.ctx||{label:"Explore", tab:"explore"};
+  const trail=[[c.label,c.tab]]; if(c.group) trail.push([c.group,c.groupHash]);
+  if(!p) return crumbs(trail)+`<p class="status">That video isn't in the data any more.</p>`;
+  trail.push([p.title]);
+  const isIg=p.platform==="ig";
+  const partner=isIg?p.tt:p.ig;
+  const head=crumbs(trail)+`<div class="thead"><p class="mono" style="color:var(--muted);margin-bottom:6px">${isIg?"IG":"TT"}</p><h2>${esc(p.title)}</h2><p class="sub">${p.spoken?`"${esc(p.spoken)}"`:""}</p></div>
+    <div class="row" style="margin:0 0 8px">${pills(p)}${p.sponsored&&!/^(yes|y|true|x|1|✓)$/i.test(p.sponsorText)?`<span class="small-note">${esc(p.sponsorText)}</span>`:""}</div>`;
+  const links=`<div class="row" style="margin-top:10px">${p.url?`<a class="btn ghost xs" href="${esc(p.url)}" target="_blank" rel="noopener">Open ${isIg?"post":"TT"}</a>`:""}${p.link?`<a class="btn ghost xs" href="${esc(p.link)}" target="_blank" rel="noopener">Transcript</a>`:""}${partner?`<a class="btn ghost xs" href="${href(partner)}">${isIg?"TT":"IG"} version${partner.match&&partner.match!=="High"||p.diffCut?" (different cut)":""}</a>`:""}</div>`;
+  if(isIg && (p.noVideo || p.noInsights)){
+    return head+`<div class="notice">${p.noVideo?"Not a video, so it isn't scored.":"IG returned no insights for this post, so it has no reach or engagement scores."}</div>
+      <dl class="dl"><div><dt>Total views (col I)</dt><dd>${fmtN(p.total)}</dd></div><div><dt>Likes</dt><dd>${fmtN(p.likes)}</dd></div><div><dt>Comments</dt><dd>${fmtN(p.comments)}</dd></div><div><dt>Date</dt><dd>${esc(p.dateText)}</dd></div>${p.note?`<div><dt>Data note</dt><dd>${esc(p.note)}</dd></div>`:""}</dl>`+links;
+  }
+  if(p.reachRatio==null) return head+`<div class="notice">Not scored in the current view (sponsored videos are excluded).</div>`+links;
+  const m=p.med||{};
+  const resNote = p.resonance==null ? `not enough data (${p.resN} of 6 metrics)` : p.resN<6 ? `${p.resN} of 6 metrics` : "watch, sends, likes, saves, comments";
+  const part=k=>{ const x=(p.resParts||[]).find(y=>y.k===k); return x?` (${fmtX(x.ratio)})`:""; };
+  return head+`<div class="figs">
+      <div class="fig"><b>${fmtX(p.reachRatio)}</b><span>reach${p.tier?` <span class="pill t-${p.tier}">${p.tier==="average"?"avg":p.tier}</span>`:""}</span></div>
+      <div class="fig"><b>${fmtX(p.resonance)}</b><span>engagement · ${resNote}</span></div>
+      <div class="fig"><b>${fmtN(p.views)}</b><span>${isIg?"organic views":"views"} vs ${fmtN(m.views)} ${MED1()}</span></div>
+      ${isIg&&p.boosted?`<div class="fig"><b>${fmtN(p.total)}</b><span>total views incl. boost (not scored)</span></div>`:""}
+      ${!isIg?`<div class="fig"><b>${p.follows1k!=null?p.follows1k.toFixed(2):"–"}</b><span>new follows per 1k reach (${fmtN(p.follows)} ÷ ${fmtN(p.reach)})</span></div>`:""}
+    </div>
+    ${factorChips(p)}
+    <dl class="dl">
+      <div><dt>Avg watch</dt><dd>${p.watch!=null?fmtPct(p.watch)+part("watch"):"–"}${p.watchS!=null?` · ${p.watchS}s${part("secs")}`:""}</dd></div>
+      <div><dt>Send rate (per reach)</dt><dd>${p.shareRate!=null?fmtPct(p.shareRate)+part("share"):"–"}</dd></div>
+      <div><dt>Like rate (per reach)</dt><dd>${p.likeRate!=null?fmtPct(p.likeRate)+part("like"):"–"}</dd></div>
+      <div><dt>Save rate</dt><dd>${p.saveRate!=null?fmtPct(p.saveRate)+part("save"):"–"}</dd></div>
+      <div><dt>Comment rate (per reach)</dt><dd>${p.commentRate!=null?fmtPct(p.commentRate)+part("comment"):"–"}</dd></div>
+      ${isIg?`<div><dt>Skip rate (first 3s)</dt><dd>${p.skip!=null?fmtPct(p.skip)+(p.skipRatio!=null?(p.skipRatio<=0.9?" · lower than usual":p.skipRatio>=1.1?" · higher than usual":" · about usual"):""):(p.date&&p.date.getUTCFullYear()<2025?"No data (posted before 2025)":"–")}</dd></div>`:""}
+      <div><dt>Reach</dt><dd>${p.reach!=null?fmtN(p.reach):p.reachIsEst?"~"+fmtN(Math.round(p.reachUsed))+" (estimated from views)":"–"}</dd></div>
+      <div><dt>Likes · comments</dt><dd>${fmtN(p.likes)} · ${fmtN(p.comments)}${p.boosted&&p.likesOrg!=null?` (organic ${fmtN(p.likesOrg)} · ${fmtN(p.commentsOrg)})`:""}</dd></div>
+      <div><dt>Series</dt><dd>${esc(p.series)} (${p.seriesN})</dd></div>
+      <div><dt>Date</dt><dd>${esc(p.dateText)}</dd></div>
+      <div><dt>Duration</dt><dd>${p.duration!=null?Math.round(p.duration)+"s":"–"}</dd></div>
+      ${isIg?`<div><dt>Format check</dt><dd>${p.confirmed?"Confirmed "+esc(p.checked):"Not confirmed"}</dd></div>`:`<div><dt>IG match</dt><dd>${esc(p.match)}${p.repost?" · repost":""}</dd></div>`}
+    </dl>
+    ${p.shareNote?`<p class="small-note">${esc(p.shareNote)}, so send rate is left out of engagement.</p>`:""}
+    ${!isIg&&p.matchNote?`<p class="small-note">Match: ${esc(p.matchNote)}</p>`:""}
+    ${S.platform==="both"&&p.diverged?`<p class="small-note"><span class="pill div">${esc(p.diverged)}</span> IG ${fmtX((isIg?p:p.ig).reachRatio)} vs TT ${fmtX((isIg?p.tt:p).reachRatio)}</p>`:""}
+    ${p.tags?`<p class="small-note">Hook elements: ${esc(p.tags)}</p>`:""}`+links;
+}
+function checkList(){ return S.A ? S.ig.filter(p=>!p.noVideo&&p.total>0&&!p.checked).sort((a,b)=>(b.date||0)-(a.date||0)) : []; }
+function viewCheck(){
+  const L=checkList(); const ready=L.filter(p=>draftOk(draftFor(p))).length;
+  const sg=(r,field,opts,val)=>`<div class="seg">${opts.map(o=>`<button type="button" data-set="${r}|${field}|${esc(o)}" class="${val===o?"on":""}">${esc(o)}</button>`).join("")}</div>`;
+  const rows=L.map(p=>{
+    const d=draftFor(p); const busy=S.saving.has(p.r); const full=draftOk(d);
+    return `<div class="crow">
+      <div class="ch"><a href="${esc(p.url)}" target="_blank" rel="noopener" class="q">${esc(p.title)} ↗</a><span class="m">${esc(p.dateText)}</span></div>
+      <div class="cg"><label for="dur-${p.r}">Duration (seconds)</label><input class="num" id="dur-${p.r}" data-dur="${p.r}" type="number" inputmode="numeric" min="1" max="600" value="${d.duration??""}" placeholder="e.g. 65"></div>
+      <div class="cg"><label>Format</label>${sg(p.r,"format",FORMATS,d.format)}</div>
+      ${(d.format==="Other"||d.variant||S.varOpen.has(p.r))?`<div class="cg varopen"><label>Variant ${d.format==="Other"?"(needed)":"(optional)"}</label>${sg(p.r,"variant",VARIANTS,d.variant)}<input class="num" style="width:100%;margin-top:6px" data-cvar="${p.r}" type="text" placeholder="Or type your own" aria-label="Custom variant" value="${esc(VARIANTS.includes(d.variant)?"":(d.variant||""))}"></div>`:`<div class="cg varbtn"><label>Variant</label><button class="btn ghost sm" type="button" data-showvar="${p.r}">+ Add</button></div>`}
+      <div class="cg"><label>Title</label>${sg(p.r,"title10",["Yes","No"],d.title10)}</div>
+      <div class="cg"><label>Cuts per 10s</label><div class="step"><button type="button" data-step="${p.r}|-1" aria-label="Fewer">−</button><b>${d.cuts!=null?d.cuts:"–"}</b><button type="button" data-step="${p.r}|1" aria-label="More">+</button></div></div>
+      <button class="btn hi sm" type="button" data-confirm="${p.r}" ${busy||!full?"disabled":""}>${busy?'<span class="spin"></span>':"Looks right"}</button>
+    </div>`;}).join("");
+  const TT=ttTodo(); const known=knownTypes().map(k=>k[0]);
+  const ttRows=TT.map(t=>{
+    const pr=S.ttProps[t.r]; const busy=S.ttSaving.has(t.r);
+    return `<div class="trow"><div class="ch"><a href="${esc(t.url)}" target="_blank" rel="noopener" class="q">${esc(t.title)} ↗</a><span class="m">${esc(t.dateText)} · ${fmtN(t.views)} views · TT row ${t.r}</span></div>
+      ${!pr?`<p class="small-note">${S.ttBusy?'<span class="spin"></span> Claude is reading the transcript…':"Waiting for a proposal."}</p>`:`
+      ${pr.hook?`<p class="hookq">"${esc(pr.hook)}"</p>`:""}${pr.err?`<p class="small-note">${esc(pr.err)}</p>`:""}
+      <div class="cg"><label for="ttt-${t.r}">Hook type</label><select id="ttt-${t.r}" data-tttype="${t.r}"><option value="">Pick a type</option>${[...new Set([...known, pr.type].filter(Boolean))].map(n=>`<option ${n===pr.type?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
+      <div class="cg"><label for="ttg-${t.r}">Hook tags</label><input class="num" style="width:100%" id="ttg-${t.r}" data-tttags="${t.r}" type="text" value="${esc(pr.tags)}" placeholder="comma, separated"></div>
+      <button class="btn hi sm" type="button" data-ttapprove="${t.r}" ${busy||!pr.type?"disabled":""}>${busy?'<span class="spin"></span>':"Approve and save"}</button>`}</div>`;
+  }).join("");
+  return tabs("check")+`<p class="lede">IG formats: Claude pre-filled these from the videos; new posts start blank. Fix anything that's wrong, then "Looks right". TT-only videos: Claude proposes a hook type from the transcript, and nothing is written until you approve it.</p>
+    ${TT.length?`<div class="sech"><h3>TikTok-only videos to tag <small>${TT.length}</small></h3><span class="hint">Saved to TikTok tab columns Y and Z</span></div><div class="clist">${ttRows}</div>`:""}
+    <div class="sech"><h3>IG formats to confirm <small>${L.length}</small></h3><span class="hint">Matched TTs inherit these</span></div>
+    ${L.length?`<div class="row" style="margin:0 0 10px"><button class="btn hi" id="approveBtn" type="button" data-approve ${ready&&!S.approving?"":"disabled"}>Approve all (${ready} ready)</button></div><div class="clist">${rows}</div>`:`<p class="status">All IG formats are confirmed.</p>`}`;
+}
+function viewAngles(){
+  const can=!!S.sample; const P=S.platform==="tt"?"tt":"ig";
+  const list=S.angles.map((a,i)=>{ const saved=S.savedKeys.has(a.input+"|"+a.angle); const t=S.A[P].hookTypes.find(x=>x.name===a.type);
+    return `<li class="${saved?"saved":""}"><div><div class="tx">${esc(a.angle)}</div>${a.why?`<div class="why">${esc(a.why)}</div>`:""}
+      <div class="m"><span class="pill">${esc(a.type||"–")}</span>${t?`<a href="#lb-${slug(t.name)}">${PL[P]} reach ${fmtX(t.score)} · res ${fmtX(t.res)}</a>`:""}<span class="pill ${a.lean.lean?"div":""}">${esc(a.lean.text)}</span></div></div>
+      <button class="btn ${saved?"ghost":"hi"} xs" type="button" data-save="${i}" ${saved||a.saving?"disabled":""}>${saved?"Saved":a.saving?'<span class="spin"></span>':"Save"}</button></li>`; }).join("");
+  return tabs("angles")+`<div class="panel"><label for="angleIn">Topic or brand</label>
+    <form class="inrow" id="angleForm"><input id="angleIn" type="text" placeholder="e.g. Aesop, or celebrity fragrance launches" value="${esc(S.angleInput)}" ${can?"":"disabled"} autocomplete="off">
+    <button class="btn" type="submit" ${can&&!S.angleBusy?"":"disabled"}>${S.angleBusy?'<span class="spin"></span> Thinking':"Suggest angles"}</button></form>
+    <p class="small-note hintable" style="margin-top:8px">${can?`Angle ideas built on your ${PL[P]} hook types and what's working lately, not hook wording. Each shows what it's based on and a platform lean, which needs ${CFG.LEAN_MIN_PAIRS}+ High pairs.`:"Claude isn't available in this view, so angle suggestions are off."}</p></div>
+    ${S.angleErr?`<div class="notice err" style="margin-top:12px">${esc(S.angleErr)}</div>`:""}${list?`<ul class="angles">${list}</ul>`:""}`;
+}
+function tierBar(vid, label){
+  const T={flop:0,poor:0,average:0,hit:0,viral:0}; vid.forEach(p=>{ if(p.tier) T[p.tier]++; });
+  const TL=[["flop","Flop"],["poor","Poor"],["average","AVG"],["hit","Hit"],["viral","Viral"]];
+  return `<div class="st-row"><div class="st-lab"><span>${label}</span><span><b>${vid.length}</b> vids</span></div><div class="split" role="img" aria-label="${TL.map(([k,l])=>T[k]+" "+l.toLowerCase()).join(", ")}">${TL.map(([k])=>T[k]?`<i class="s-${k}" style="flex:${T[k]} 0 0"></i>`:"").join("")}</div><div class="st-key">${TL.map(([k,l])=>`<span><i class="dot s-${k}"></i><b>${T[k]}</b> ${l}</span>`).join("")}</div></div>`;
+}
+function tog(k){ const o=k==="ratio"?S.ratioOpen:S.scatOpen; return `<button type="button" class="st-tog" data-tog="${k}" aria-expanded="${o}" aria-label="${o?"Hide":"Show"} ${k==="ratio"?"ratio bars":"scatter"}"><svg class="cv" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }
+function scatItems(){ return S.platform==="both"?S.A.both.pairs.map(x=>Object.assign({},x.ig,{reachRatio:x.reach,resonance:x.eng,tier:x.tier,rng:`IG ${fmtX(x.ig.reachRatio)} · TT ${fmtX(x.tt.reachRatio)}`})):cur().vid; }
+function scatFold(){ const o=S.scatOpen; return `<div class="st-fold ${o?"open":""}"><button type="button" class="fold-btn" data-tog="scat" aria-expanded="${o}"><span class="mono">Reach vs engagement</span><span class="chev"><svg class="cv" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>${o?`${scatter(scatItems())}`:""}</div>`; }
+function renderModal(){
+  const m=$("#modal"); if(!m) return;
+  if(!S.scatModal||!S.A){ m.innerHTML=""; m.className=""; m.style.cssText=""; document.body.style.overflow=""; S.scatSel=null; return; }
+  const TL=[["flop","Flop"],["poor","Poor"],["average","AVG"],["hit","Hit"],["viral","Viral"]];
+  S.scatSel=null; m.style.cssText=""; m.className="open";
+  const side=$("#side"), panel=matchMedia("(min-width:760px) and (orientation:landscape)").matches && side && side.offsetParent!==null && !document.body.classList.contains("nested");
+  if(panel){ const r=side.getBoundingClientRect(); m.className="open panel"; const t=Math.max(14,r.top), hh=Math.min(r.height,window.innerHeight-t-14); m.style.cssText=`left:${r.left}px;top:${t}px;width:${r.width}px;height:${hh}px`; }
+  m.innerHTML=`<div class="scrim" data-modalclose></div><div class="mcard" role="dialog" aria-modal="true" aria-label="Reach vs engagement"><div class="mhead"><span class="mono">Reach vs engagement · ${S.platform==="both"?"matched vids":PLF[S.platform]+" vids"}</span><button type="button" class="mx" data-modalclose aria-label="Close"><span aria-hidden="true">✕</span></button></div><div class="mbody"></div><div class="mkey">${TL.map(([k,l])=>`<span><i class="dot s-${k}"></i>${l}</span>`).join("")}</div></div>`;
+  const mb=m.querySelector(".mbody"), cs=getComputedStyle(mb), W=Math.max(240,mb.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)), H=Math.max(200,mb.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));
+  mb.innerHTML=scatter(scatItems(),{W,H,px:true,modal:true});
+  document.body.style.overflow="hidden"; m.querySelector(".mx")?.focus({preventScroll:true});
+}
+function scatSelect(i){
+  const m=$("#modal"), mb=m?.querySelector(".mbody"); if(!mb) return;
+  mb.querySelector(".spop")?.remove(); mb.querySelectorAll(".sd.sel").forEach(g=>g.classList.remove("sel"));
+  if(i==null){ S.scatSel=null; return; }
+  const p=S.scatPts?.[i], g=mb.querySelector(`.sd[data-i="${i}"]`); if(!p||!g){ S.scatSel=null; return; }
+  S.scatSel=i; g.classList.add("sel");
+  const tl={flop:"Flop",poor:"Poor",average:"AVG",hit:"Hit",viral:"Viral"}[p.tier]||"";
+  const d=document.createElement("button"); d.type="button"; d.className="spop"; d.dataset.go="1";
+  d.innerHTML=`<span class="sp-t">${esc(p.title)}</span><span class="sp-m">${p.rng?esc(p.rng)+" · ":(p.platform==="tt"?"TT · ":"IG · ")}${p.dateText?esc(p.dateText):""}</span><span class="sp-s"><i class="s-${p.tier}"></i><b>${fmtX(p.reachRatio)}</b> reach · <b>${fmtX(p.resonance)}</b> engagement</span><span class="sp-go">Open →</span>`;
+  mb.appendChild(d);
+  const r=g.querySelector("circle:not(.tap),rect").getBoundingClientRect(), br=mb.getBoundingClientRect(), pw=d.offsetWidth, ph=d.offsetHeight;
+  let x=r.left+r.width/2-br.left-pw/2; x=Math.max(6,Math.min(br.width-pw-6,x));
+  let y=r.top-br.top-ph-10; if(y<6) y=r.bottom-br.top+10;
+  d.style.left=x+"px"; d.style.top=y+"px";
+}
+window.addEventListener("resize",()=>{ if(S.scatModal) renderModal(); });
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("#modal .sd")){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click",{bubbles:true})); return; } if(e.key==="Escape"){ if(S.scatModal){ S.scatModal=false; renderModal(); } if(S.ddOpen){ S.ddOpen=false; render(); } } });
+function summary(){
+  if(!S.A){ $("#summary").innerHTML=""; $("#stale").innerHTML=""; $("#modebar").innerHTML=""; $("#crumbs").innerHTML=""; $("#fresh").innerHTML=""; $("#dock").innerHTML=""; return; }
+  const fr=S.A.fresh;
+  $("#stale").innerHTML = fr.stale ? `<div class="notice err"><b>Data may be out of date.</b> ${[fr.igAge==null||fr.igAge>CFG.STALE_DAYS?`IG was last pulled ${fr.ig?utcDate(fr.ig)+` (${fr.igAge} days ago)`:"at an unknown date"}`:"", fr.ttAge==null||fr.ttAge>CFG.STALE_DAYS?`TT was last pulled ${fr.tt?utcDate(fr.tt)+` (${fr.ttAge} days ago)`:"at an unknown date"}`:""].filter(Boolean).join("; ")}. Run a fresh Windsor pull into the Sheet, then tap Refresh.</div>` : "";
+  const rf=S.loadedAt?`${S.fromCache?"Saved copy from":"Last refreshed"} ${timeStr(S.loadedAt)}`:"";
+  const fresh="";
+  const sd=d=>String(utcDate(d)).replace(/ \d\d$/,""); $("#fresh").innerHTML=`<div class="fresh">Data: IG ${sd(fr.ig)} · TT ${sd(fr.tt)}${S.loadedAt?` · ${S.fromCache?"saved":"refreshed"} ${String(timeStr(S.loadedAt)).split(", ").pop()}`:""}</div>`;
+  const tierHint=`<p class="small-note hintable">${S.platform==="both"?`"Favour one platform" means its reach was ${CFG.DIVERGE}× or more higher on one platform than the other, each against that platform's own median. `:""}Each video's ${S.platform==="ig"?"organic ":""}views against ${MED()} on the same platform: flop is ⅓× or less, poor is under ${CFG.POOR}×, average goes up to ${CFG.HIT}×, hit is ${CFG.HIT}× or more, viral is ${CFG.VIRAL}× or more.</p>`;
+  if(S.platform==="both"){
+    const B=S.A.both;
+    $("#summary").innerHTML=`<div class="statbox">${tog("ratio")}<div class="st-head"><div class="st-main"><b>${B.pairs.length}</b><span>matched vids</span></div></div>${S.ratioOpen?`<span class="st-conf"><b>${B.diverged.length}</b> of ${B.pairs.length} favour one platform</span>${tierBar(B.pairs,"Blended reach")}${tierHint}`:""}${scatFold()}</div>${fresh}`;
+    return;
+  }
+  const A=cur(), v=A.vid.length, spon=A.vid.filter(p=>p.sponsored).length, boosted=A.vid.filter(p=>p.boosted).length;
+  const conf = S.platform==="ig" ? `<b>${A.vid.filter(p=>p.confirmed).length}</b> of ${v} formats confirmed` : `<b>${A.vid.filter(p=>p.ig).length}</b> matched · <b>${A.vid.filter(p=>p.ttOnly).length}</b> TikTok only`;
+  const org=Math.max(0,v-spon), pct=v?Math.round(100*spon/v):0;
+  $("#summary").innerHTML=`<div class="statbox">${tog("ratio")}<div class="st-head"><div class="st-main"><b>${v}</b><span>${PLF[S.platform]} vids</span></div></div>${S.ratioOpen?`<span class="st-conf">${conf}</span>${tierBar(A.vid,"Reach")}<div class="st-row"><div class="st-lab"><span>Sponsored</span><span><b>${spon}</b> of ${v} · ${pct}%${S.platform==="ig"?` · <b>${boosted}</b> boosted`:""}</span></div><div class="split" role="img" aria-label="${spon} sponsored, ${org} not sponsored">${spon?`<i class="s-spon" style="flex:${spon} 0 0"></i>`:""}${org?`<i class="s-org" style="flex:${org} 0 0"></i>`:""}</div></div>${tierHint}`:""}${scatFold()}</div>${fresh}`;
+}
+function dockHtml(h){
+  const A=cur(); const n=S.platform==="both"?S.A.both.pairs.length:A.vid.length;
+  const f=A.F[(h.startsWith("explore-")?h.slice(8):"")||"hook"]||A.F.hook;
+  const vw = h==="lb"?"Leaderboard · "+(A.F[S.lbFactor]||A.F.hook).name : h==="outliers"?"Outliers" : h==="observations"?"Observations" : h==="check"?"Check list" : h==="angles"?"Get angles" : "Explore · "+f.name;
+  const nm={plat:{ig:"IG",tt:"TT",both:"Both"}[S.platform], base:S.baseline==="all"?"All":"Series", spon:S.spon==="include"?"Incl":"Excl"};
+  const b=(k,l)=>`<button type="button" class="dk-b" data-cyc="${k}"><i>${l}</i><b>${nm[k]}</b></button>`;
+  return `<div class="dk-in"><div class="dk-top"><div class="dk-r1"><b>Post Analyser</b><span class="dk-n">${n} ${S.platform==="both"?"matched":"vids"}</span></div><div class="dk-r2">${b("plat","Platform")}${b("base","Compare")}${b("spon","Sponsored")}</div></div><div class="dk-tw">${tabs(h==="lb"?"lb":["outliers","observations","check","angles"].includes(h)?h:"explore").replace("</nav>",`<span class="dk-fresh">${esc($("#fresh").textContent)}</span></nav>`)}</div></div>`;
+}
+/* landscape: size the side panel to the viewport, then redraw the open scatter to fill what's left */
+const LAND="(min-width:760px) and (orientation:landscape)";
+function fitSide(){
+  const side=$("#side"); if(!side) return;
+  const ok=matchMedia(LAND).matches && S.A && !document.body.classList.contains("nested");
+  if(!ok){ side.style.removeProperty("--side-h"); const sv=side.querySelector(".st-fold .scatter svg"); if(sv&&sv.style.width) render(); return; }
+  const main=$("#main"); const top=main.getBoundingClientRect().top+window.scrollY;
+  side.style.setProperty("--side-h", Math.max(320,Math.floor(window.innerHeight-top-14))+"px");
+  const fig=side.querySelector(".st-fold.open .scatter"); if(!fig) return;
+  const svg=fig.querySelector("svg"); if(svg) svg.style.display="none";
+  const cs=getComputedStyle(fig), cap=fig.querySelector("figcaption");
+  const W=Math.floor(fig.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+  const H=Math.floor(fig.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(cap?cap.offsetHeight+4:0));
+  if(W<200||H<140){ if(svg) svg.style.display=""; return; }
+  const tmp=document.createElement("div"); tmp.innerHTML=scatter(scatItems(),{W,H,px:true});
+  const nf=tmp.querySelector("figure"); if(nf) fig.replaceWith(nf); else if(svg) svg.style.display="";
+}
+let fitT=0; window.addEventListener("resize",()=>{ cancelAnimationFrame(fitT); fitT=requestAnimationFrame(fitSide); });
+let dockLast=0;
+function setDock(show){ const d=$("#dock"); if(!d) return; d.classList.toggle("show",!!show&&!!d.innerHTML); document.documentElement.style.setProperty("--dock-h",(show&&d.innerHTML)?d.offsetHeight+"px":"0px"); }
+window.addEventListener("scroll",()=>{
+  const y=window.scrollY, d=$("#dock"); if(!d||!d.innerHTML){ dockLast=y; return; }
+  let show=d.classList.contains("show");
+  if(y<=0) show=false; else if(y<dockLast-6) show=true; else if(y>dockLast+6) show=false;
+  if(show){
+    const mb=$("#modebar")?.getBoundingClientRect(), tb=document.querySelector("#main .tabs")?.getBoundingClientRect(), topH=d.querySelector(".dk-top")?.offsetHeight||0;
+    if(mb&&mb.bottom>0) show=false;                       /* stage 2: the real filters are on screen */
+    else d.classList.toggle("notabs",!!(tb&&tb.bottom>topH&&tb.top<window.innerHeight)); /* stage 1: the real nav is on screen */
+  }
+  setDock(show);
+  if(Math.abs(y-dockLast)>6||y<=0) dockLast=y;
+},{passive:true});
+function render(){
+  const ae=document.activeElement; let refocus=null;
+  if(ae&&ae.dataset){ for(const k of ["cyc","plat","base","spon","modex","tog"]) if(ae.dataset[k]!==undefined){ refocus=`[data-${k}="${ae.dataset[k]}"]`; break; } }
+  summary(); if(!S.A) return;
+  const h=location.hash.replace(/^#/,"");
+  const nested=/^(post-|tt-|lb-)/.test(h)||(h.startsWith("explore-")&&h.includes("--"));
+  document.body.classList.toggle("nested",!!nested);
+  if(nested){ $("#modebar").innerHTML=""; $("#summary").innerHTML=""; $("#stale").innerHTML=""; $("#fresh").innerHTML=""; $("#dock").innerHTML=""; setDock(false); } else { $("#modebar").innerHTML=modeBar(); $("#dock").innerHTML=dockHtml(h); }
+  let html; S.crumbs=null;
+  if(h==="lb") { S.ctx={label:"Leaderboard",tab:"lb"}; html=viewLeaderboard(); }
+  else if(h.startsWith("lb-")) html=viewLbType(h.slice(3));
+  else if(h==="observations") { S.ctx={label:"Observations",tab:"observations"}; html=viewHome(); }
+  else if(h.startsWith("explore-")) { const r=h.slice(8); if(!r.includes("--")) S.ctx={label:"Explore",tab:"explore-"+r}; html=viewExplore(r); }
+  else if(h==="outliers") html=viewOutliers();
+  else if(h==="angles") html=viewAngles();
+  else if(h==="check") html=viewCheck();
+  else if(h.startsWith("post-")) html=viewPost(h.slice(5),"ig");
+  else if(h.startsWith("tt-")) html=viewPost(h.slice(3),"tt");
+  else { S.ctx={label:"Explore",tab:"explore"}; html=viewExplore(""); }
+  const focusId=document.activeElement?.id;
+  $("#crumbs").innerHTML=nested?crumbsHtml(S.crumbs):"";
+  $("#todo").innerHTML=(h==="check"?"":taskCard());
+  const tl=document.querySelector("#main .tabs")?.scrollLeft||0;
+  $("#main").innerHTML=html;
+  const tn=document.querySelector("#main .tabs"); if(tn) tn.scrollLeft=tl;
+  decorateHints();
+  if(focusId==="angleIn"){ const el=$("#angleIn"); if(el){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); } }
+  if(refocus){ const el=document.querySelector(refocus); if(el) el.focus({preventScroll:true}); }
+  fitSide();
+}
+
+/* ---------- events ---------- */
+function setMode(fn){ S.open.clear(); fn(); recompute(); render(); fillLines(); }
+document.addEventListener("click", e=>{
+  if(!e.target.closest("#modal") && e.target.closest(".st-fold .scatter")){ e.preventDefault(); S.scatModal=true; renderModal(); return; }
+  const ht=e.target.closest("[data-hint-key]"); if(ht){ const k=ht.dataset.hintKey; S.hintsOpen.has(k)?S.hintsOpen.delete(k):S.hintsOpen.add(k); render(); return; }
+  if(e.target.closest("[data-approve]")){ approveAll(); return; }
+  const ta=e.target.closest("[data-ttapprove]"); if(ta){ approveTT(+ta.dataset.ttapprove); return; }
+  const sv=e.target.closest("[data-showvar]"); if(sv){ S.varOpen.add(+sv.dataset.showvar); render(); return; }
+  const o=e.target.closest("[data-open]"); if(o){ const k=o.dataset.open; S.open.has(k)?S.open.delete(k):S.open.add(k); render(); return; }
+  const s=e.target.closest("[data-save]"); if(s){ saveAngle(+s.dataset.save); return; }
+  const st=e.target.closest("[data-set]"); if(st){ const [r,f,v]=st.dataset.set.split("|"); const p=S.ig.find(x=>x.r===+r); if(p){ const d=draftFor(p); d[f]=(f==="variant"&&d[f]===v)?"":v; render(); } return; }
+  const sp=e.target.closest("[data-step]"); if(sp){ const [r,dv]=sp.dataset.step.split("|"); const p=S.ig.find(x=>x.r===+r); if(p){ const d=draftFor(p); d.cuts=Math.max(0,Math.round((d.cuts??0)+ +dv)); render(); } return; }
+  const cf=e.target.closest("[data-confirm]"); if(cf){ confirmRow(+cf.dataset.confirm); return; }
+  const cy=e.target.closest("[data-cyc]"); if(cy&&cy.dataset.cyc==="rank"){ const o=rankOpts().map(x=>x[0]); S.rankBy=o[(o.indexOf(effRank())+1)%o.length]; render(); return; }
+  if(cy){ const k=cy.dataset.cyc; const OPT={plat:["ig","tt","both"],base:["series","all"],spon:["include","exclude"]}[k]; const now={plat:S.platform,base:S.baseline,spon:S.spon}[k]; const nx=OPT[(OPT.indexOf(now)+1)%OPT.length];
+    setMode(()=>{ if(k==="plat"){ S.platform=nx; lsSet(PLAT_KEY,nx); } else if(k==="base"){ S.baseline=nx; lsSet(BASE_KEY,nx); } else { S.spon=nx; lsSet(SPON_KEY,nx); } }); return; }
+  const dp=e.target.closest("[data-ddpick]"); if(dp){ S.ddOpen=false; if(dp.dataset.ddattr==="hash"){ const h="#explore-"+dp.dataset.ddpick; if(location.hash===h) render(); else location.hash=h; } else { S.lbFactor=dp.dataset.ddpick; render(); } return; }
+  if(e.target.closest("[data-dd]")){ S.ddOpen=!S.ddOpen; render(); return; }
+  if(S.ddOpen && !e.target.closest(".dd")){ S.ddOpen=false; render(); }
+  if(e.target.closest("[data-scatmodal]")){ S.scatModal=true; renderModal(); return; }
+  const sd=e.target.closest("#modal .sd"); if(sd){ const i=+sd.dataset.i; if(S.scatSel===i){ location.hash=href(S.scatPts[i]); } else scatSelect(i); return; }
+  if(e.target.closest("#modal .spop")){ const p=S.scatPts?.[S.scatSel]; if(p) location.hash=href(p); return; }
+  if(S.scatModal && e.target.closest("#modal .mcard") && !e.target.closest("[data-modalclose]")){ scatSelect(null); return; }
+  if(e.target.closest("[data-modalclose]")){ S.scatModal=false; renderModal(); return; }
+  const tg=e.target.closest("[data-tog]"); if(tg){ const k=tg.dataset.tog==="ratio"?"ratioOpen":"scatOpen"; S[k]=!S[k]; render(); return; }
+  if(e.target.closest("[data-modex]")){ S.modeOpen=!S.modeOpen; render(); return; }
+  const pl=e.target.closest("[data-plat]"); if(pl){ const v=pl.dataset.plat; if(v!==S.platform) setMode(()=>{ S.platform=v; lsSet(PLAT_KEY,v); }); return; }
+  const bs=e.target.closest("[data-base]"); if(bs){ const v=bs.dataset.base; if(v!==S.baseline) setMode(()=>{ S.baseline=v; lsSet(BASE_KEY,v); }); return; }
+  const sb=e.target.closest("[data-spon]"); if(sb){ const v=sb.dataset.spon; if(v!==S.spon) setMode(()=>{ S.spon=v; lsSet(SPON_KEY,v); }); return; }
+  const rk=e.target.closest("[data-rank]"); if(rk){ S.rankBy=rk.dataset.rank; render(); return; }
+  const ov=e.target.closest("[data-outv]"); if(ov){ S.outView=ov.dataset.outv; render(); return; }
+});
+document.addEventListener("change", e=>{
+  const tt=e.target.dataset?.tttype; if(tt){ const pr=S.ttProps[+tt]; if(pr){ pr.type=e.target.value; render(); } }
+});
+document.addEventListener("input", e=>{
+  if(e.target.id==="angleIn") S.angleInput=e.target.value;
+  const tg=e.target.dataset?.tttags; if(tg){ const pr=S.ttProps[+tg]; if(pr) pr.tags=e.target.value; }
+  const r=e.target.dataset?.dur; if(r){ const p=S.ig.find(x=>x.r===+r); if(p){ const v=parseInt(e.target.value,10); const d=draftFor(p); d.duration = v>0?v:null; const b=document.querySelector(`[data-confirm="${r}"]`); if(b) b.disabled=!draftOk(d); } }
+  const cr=e.target.dataset?.cvar; if(cr){ const p=S.ig.find(x=>x.r===+cr); if(p){ const d=draftFor(p); d.variant=e.target.value.trim(); document.querySelectorAll(`[data-set^="${cr}|variant|"]`).forEach(b=>b.classList.remove("on")); const b=document.querySelector(`[data-confirm="${cr}"]`); if(b) b.disabled=!draftOk(d); } }
+});
+document.addEventListener("submit", e=>{ if(e.target.id==="angleForm"){ e.preventDefault(); genAngles(); } });
+$("#refreshBtn").addEventListener("click", refresh);
+function decorateHints(){
+  const base=location.hash||"#explore"; let i=0;
+  document.querySelectorAll("#summary .hintable, #main .lede, #main .hintable, #main .legend, #modebar .hint").forEach(el=>{
+    const key=base+"|"+(i++), open=S.hintsOpen.has(key);
+    el.classList.add("hint-body"); el.hidden=!open;
+    const b=document.createElement("button");
+    b.type="button"; b.className="hint-toggle"; b.dataset.hintKey=key; b.setAttribute("aria-expanded",String(open)); b.textContent=open?"Hide hint":"Hint";
+    if(el.matches("#modebar .hint")) el.parentElement.appendChild(b); else el.before(b);
+  });
+}
+let lastHash=location.hash.replace(/^#/,"");
+const isDetail=h=>h.startsWith("post-")||h.startsWith("tt-")||h.startsWith("lb-")||h.includes("--");
+window.addEventListener("hashchange", ()=>{ if(S.scatModal){ S.scatModal=false; renderModal(); }
+  const h=location.hash.replace(/^#/,""), y=window.scrollY, top=isDetail(h)||isDetail(lastHash);
+  lastHash=h; render();
+  window.scrollTo(0, top?0:y);
+});
+
+/* ---------- boot ---------- */
+(async function boot(){
+  const cached=lsGet(CACHE_KEY);
+  if(cached?.values){ try{ applyData(cached, cached.at, true); render(); }catch(e){} }
+  let api=null;
+  for(let i=0;i<20&&!api;i++){ if(window.claude&&typeof window.claude.use==="function") api=window.claude; else await new Promise(r=>setTimeout(r,150)); }
+  if(!api){
+    if(!S.ig.length) $("#main").innerHTML=`<div class="notice err">This page reads your IG Post Library through your Google connectors, which only works when it's opened on claude.ai.</div>`;
+    else showMsg("Connectors aren't available here, so this is the last saved copy.", true);
+    setBtn("Refresh"); return;
+  }
+  const [mcp, sample]=await Promise.all([api.use("mcp").catch(()=>null), api.use("sample").catch(()=>null)]);
+  S.mcp=mcp; S.sample=sample;
+  if(!mcp){ if(S.ig.length) showMsg("Connectors aren't available in this view, so this is the last saved copy.", true); else $("#main").innerHTML=`<div class="notice err">Connectors aren't available in this view. Open the page on claude.ai to read your IG Post Library.</div>`; return; }
+  S.busy=true; setBtn(`<span class="spin"></span> Reading Sheet`);
+  try{ const d=await readSheet(); const at=Date.now(); applyData(d,at,false); saveCache(); showMsg(""); }
+  catch(e){ showMsg(esc(errText(e,SHEETS))+(S.ig.length?" Showing the last loaded data.":""), true); if(!S.ig.length) $("#main").innerHTML=""; }
+  S.busy=false; setBtn("Refresh"); render(); fillLines(); proposeTT();
+})();
+</script>
+</body></html>
