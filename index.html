@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<!-- legacy: reads the Posts columns as they were before the 30 Nov 26 cleanup; use Post Analyser v0.7.x -->
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MBS Post Analyser v0.6.24 [legacy]</title>
+<title>MBS Post Analyser v0.7.7 [legacy]</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -400,6 +399,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .scmodel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}.scmodel .mono{color:var(--muted);font-size:10px}.scmodel .seg button{padding:4px 12px;font-size:12.5px}
 /* v0.5: recipes, predictor, surprises, plain scoring */
 .linkbtn{all:unset;cursor:pointer;color:var(--ink2);text-decoration:underline dotted;text-underline-offset:3px;font-size:12.5px}
+.exclrow{margin-top:-4px}.dd.off{opacity:.5;pointer-events:none}.dd.off .dd-btn{cursor:default}
+.xclr{all:unset;cursor:pointer;margin-left:6px;padding:1px 7px;border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--ink2)}.xclr:focus-visible{outline:2px solid var(--ink)}
 .linkbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .fnd.k-flip,.fnd.k-twist{border-left-color:var(--t-viral)}
 .fnd.k-against{border-left-color:var(--t-poor)}
@@ -438,6 +439,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .pc-hit{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 9%,transparent)}
 .pc-flop{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 9%,transparent)}
 .pc-none{color:var(--muted);border-style:dashed}
+/* v0.7.5: IG and TT disagree, so the pill splits in two */
+.pc.pc-mix{padding:0;overflow:hidden;gap:0}.pc-mix i{font-style:normal;padding:2px 8px;border:0}.pc-mix i+i{border-left:1px solid var(--line)}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .pbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:8px 0}
 .ph{font-size:18px;margin:16px 0 8px}
@@ -571,7 +574,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
 <div class="wrap">
   <div id="todo"></div>
   <header class="top">
-    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.6.24</span></a>
+    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.7.7</span></a>
     <div class="row"><a class="btn ghost setbtn" id="setBtn" href="#scoring" aria-label="How it works"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg><span>Model</span><span class="dled" id="dataLed" aria-hidden="true" hidden></span></a><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
   </header>
   <div id="crumbs"></div>
@@ -583,7 +586,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
   <div id="summary"></div>
   </aside>
   <main id="main"><p class="status">Reading your IG Post Library…</p></main>
-  <footer class="foot"><span>A MadeBySonny app</span><span>v0.6.24</span></footer>
+  <footer class="foot"><span>A MadeBySonny app</span><span>v0.7.7 [legacy]</span></footer>
 </div>
 <script id="core">
 /* Post Analyser v0.5 — pure logic (no DOM). Shared by the page and the node tests. */
@@ -667,6 +670,13 @@ function readFormat(b, c){
 }
 
 /* ---------- Posts tab (IG) ---------- */
+/* v0.7: series comes from "Series (new)" (blank = one-off). Rows not yet on the new columns fall back to the old Series column. */
+function seriesOf(nu, old, migrated){
+  if(String(nu||"").trim()) return String(nu).trim();
+  if(/^carousel$/i.test(old)) return "Carousel";
+  if(migrated) return "One-off";
+  return (!old||/^(standalone|meet the maker|one-off)$/i.test(old)) ? "One-off" : old;
+}
 function parsePosts(values, links){
   const out=[];
   for(let i=1;i<values.length;i++){
@@ -677,12 +687,13 @@ function parsePosts(values, links){
     const boostEst=parseCount(c(44));
     const shareBad=/pre-2025|undercounted/i.test(note);
     const p={
-      platform:"ig", id:"ig-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), series:c(4)||"Standalone", subject:c(5)||"",
+      platform:"ig", id:"ig-"+r, r, title:c(0), url:c(1), dateText:c(2), date:parseDate(c(2)), series:seriesOf(c(48), c(4), c(47)||c(49)||c(51)), subject:c(5)||"",
       updated:parseDate(c(15)), total, likes:parseCount(c(9)), comments:parseCount(c(10)), saves, shares, follows:parseCount(c(13)),
       sponsored:!!c(16), sponsorText:c(16), brand:c(17),
       link:(links&&links[r])||null, noVideo:/^no video/i.test(c(21)),
       spoken:c(22), type:c(23), tags:c(24), taggedOn:c(25),
-      duration:parseNum(c(26)), ...readFormat(c(27), c(28)), title10:yn(c(29)), cuts:roundN(parseNum(c(30))), checked:c(31),
+      duration:parseNum(c(26)), ...readFormat(c(47)||c(27), c(28)),
+      fmt:c(49), hform:c(50), fgroup:c(51), stance:c(53), scope:c(54), timing:c(55), title10:yn(c(29)), cuts:roundN(parseNum(c(30))), checked:c(31),
       views:organic, reach:parseCount(c(33)), watchS:parseNum(c(34)), watch:parsePct(c(35)), skip:parsePct(c(36)),
       note, ttRow:rowRef(c(40),"TT"), matchText:c(42), match:matchLevel(c(42)), pulled:parseDate(c(43)),
       boostEst, likesOrg:parseCount(c(45)), commentsOrg:parseCount(c(46))
@@ -721,7 +732,7 @@ function parseTikTok(values, links){
 }
 
 /* ---------- join ---------- */
-const INHERIT = ["series","subject","type","tags","spoken","format","variant","title10","cuts","sponsored","sponsorText","confirmed","checked"];
+const INHERIT = ["series","subject","type","tags","spoken","format","variant","fmt","hform","fgroup","stance","scope","timing","title10","cuts","sponsored","sponsorText","confirmed","checked"];
 function joinPlatforms(ig, tt){
   const igBy={}; ig.forEach(p=>igBy[p.r]=p);
   const ttBy={}; tt.forEach(t=>ttBy[t.r]=t);
@@ -729,7 +740,7 @@ function joinPlatforms(ig, tt){
   tt.forEach(t=>{
     const p = t.igRow!=null ? igBy[t.igRow] : null;
     if(p){ t.ig=p; t.ttOnly=false; INHERIT.forEach(k=>t[k]=p[k]); (toIg[p.r] ||= []).push(t); }
-    else { t.ig=null; t.ttOnly=true; t.series="Standalone"; t.subject=""; t.type=t.ownType||""; t.tags=t.ownTags||"";
+    else { t.ig=null; t.ttOnly=true; t.series="One-off"; t.subject=""; t.fmt=""; t.hform=""; t.fgroup=""; t.stance=""; t.scope=""; t.timing=""; t.type=t.ownType||""; t.tags=t.ownTags||"";
       t.spoken=""; t.format=""; t.variant=""; t.title10=""; t.cuts=null; t.sponsored=false; t.sponsorText=""; t.confirmed=false; t.checked=""; }
     t.repost=false;
   });
@@ -914,11 +925,14 @@ function makeFactors(vid){
   const cb = bands(vid.filter(p=>p.confirmed).map(p=>p.cuts));
   if(cb) cb.labels=[`Slow cuts (≤${Math.round(cb.t1)}/10s)`,`Medium cuts`,`Fast cuts (>${Math.round(cb.t2)}/10s)`];
   return [
-    {key:"hook", name:"Hook", get:p=>p.type?[p.type]:[]},
+    {key:"hook", name:"Hook angle", get:p=>p.type?[p.type]:[]},
     {key:"subject", name:"Subject", get:p=>p.subject?[p.subject]:[]},
+    {key:"hform", name:"Hook form", get:p=>p.hform?[p.hform]:[]},
     {key:"series", name:"Series", get:p=>[p.series]},
+    {key:"fgroup", name:"Format group", get:p=>p.fgroup?[p.fgroup]:[]},
+    {key:"fmt", name:"Format", get:p=>p.fmt?[p.fmt]:[]},
     {key:"sponsored", name:"Sponsored", get:p=>[p.sponsored?"Sponsored":"Organic"]},
-    {key:"format", name:"Format", format:true, get:p=>p.format?[p.format==="Other"?"Other formats":p.format]:[]},
+    {key:"format", name:"Style", format:true, get:p=>p.format?[p.format==="Other"?"Other formats":p.format]:[]},
     {key:"variant", name:"Variant", format:true, get:p=>p.variant?[p.variant]:[]},
     {key:"format-title", name:"Title", format:true, get:p=>p.title10?[p.title10==="Yes"?"Title":"No title"]:[]},
     {key:"format-cuts", name:"Cuts", format:true, get:p=>p.cuts!=null&&cb?[bandOf(cb,p.cuts)]:[]},
@@ -926,7 +940,7 @@ function makeFactors(vid){
     {key:"tag", name:"Elements", get:p=>p.tags?p.tags.split(",").map(s=>s.trim()).filter(Boolean):[]}
   ];
 }
-const FACTOR_ORDER = ["hook","subject","series","sponsored","format","variant","format-title","format-cuts","length","tag"];
+const FACTOR_ORDER = ["hook","hform","subject","series","fgroup","fmt","sponsored","format","variant","format-title","format-cuts","length","tag"];
 function postsFor(f, vid){ return f.format ? vid.filter(p=>p.confirmed) : vid; }
 function wgeo(arr, get){
   const a=arr.filter(p=>get(p)!=null&&get(p)>0); const sw=a.reduce((s,p)=>s+p.weight,0);
@@ -1022,7 +1036,7 @@ function analysePlatform(items, now, plat, model, W, opts){
     groups.forEach(g=>g.trend=trendOf(g.posts,now,med));
     F[f.key]={...f, groups, unconfirmed: f.format? vid.filter(p=>!p.confirmed).length : 0};
   });
-  const pairKeys=["hook","subject","series","length","format","format-title","format-cuts"];
+  const pairKeys=["hook","subject","series","fgroup","length","format","format-title","format-cuts"];
   const pairs=[];
   for(let i=0;i<pairKeys.length;i++) for(let j=0;j<pairKeys.length;j++){
     if(i===j) continue;
@@ -1130,7 +1144,7 @@ function pick(C, max){
 }
 
 /* ---------- recipes: combinations of ingredients from hits and flops ---------- */
-const RECIPE_KEYS = ["hook","format","length","series","format-title","format-cuts","subject"];
+const RECIPE_KEYS = ["hook","fgroup","format","length","series","format-title","format-cuts","subject"];
 function buildCombos(F, vid, med){
   const keys=RECIPE_KEYS.filter(k=>F[k]&&F[k].groups.length);
   const val=(k,p)=>{ const f=F[k]; if(f.format&&!p.confirmed) return null; return f.get(p)[0]||null; };
@@ -1166,7 +1180,7 @@ function pickRecipes(combos, metric){
     .filter(o=>o.lift==null||o.lift>=(o.ks.length===3?1.15:CFG.RECIPE_LIFT));
   const avL=combos.filter(o=>ok(o)&&o[M]<=CFG.RECIPE_AVOID&&o.beatPct<=50).map(o=>({...o, lift:lift(o)}))
     .filter(o=>o.lift==null||o.lift<=1/(o.ks.length===3?1.15:CFG.RECIPE_LIFT));
-  const PRI={hook:1.3, series:1.3, subject:1.1, format:0.9, length:0.85, title:0.85, cuts:0.85};
+  const PRI={hook:1.3, series:1.3, subject:1.1, fgroup:1.0, format:0.9, length:0.85, title:0.85, cuts:0.85};
   const pw=o=>{ const ks=o.ks||[]; return ks.length?ks.reduce((t,k)=>t+(PRI[k]||1),0)/ks.length:1; };
   const rank=(a,b)=>Math.abs(Math.log(b[M]))*Math.sqrt(b.n)*pw(b)-Math.abs(Math.log(a[M]))*Math.sqrt(a.n)*pw(a);
   /* drop near-duplicates: same vids behind two recipes */
@@ -1273,20 +1287,26 @@ if(typeof module!=="undefined") module.exports={CFG,METRICS,MOSSERI,SETS,SEED,pa
 </script>
 <script>
 /* Post Analyser v0.5 — page code. Relies on the core above. */
-const VERSION = "v0.6.24";
+const VERSION = "v0.7.7";
 const SHEET_ID = "1NyLOBd8USGaCO_UimVAZhrLyo5LuMIzxVppcoQ-0N6c";
 const SHEETS = "Google Sheets", DRIVE = "Google Drive";
 const READ_RANGE = "Posts!A1:BZ400";
 /* Canonical Posts layout. Columns are found by header, so inserted or moved columns don't break reads or writes. */
-const CANON = ["Title","Post URL","Date","Platform","Series","Subject","Topic","Hook","Views","Likes","Comments","Saves","Shares","Follows","Status","Updated","Sponsored","Brand","Paid","SCRIPT","Notes","TRANSCRIPT","Spoken Hook","Hook Type","Hook Tags","Tagged On","Duration (s)","Format","Format variant","Title in first 10s","Cuts per 10s","Format checked","Organic views (API)","Reach","Avg watch (s)","Avg watch %","Skip rate (3s)","Share rate","Save rate","Data note","TikTok row","TikTok views","TT match","Windsor pulled","Boosted views (est.)","Likes (organic)","Comments (organic)"];
+const CANON = ["Title","Post URL","Date","Platform","Series","Subject","Topic","Hook","Views","Likes","Comments","Saves","Shares","Follows","Status","Updated","Sponsored","Brand","Paid","SCRIPT","Notes","TRANSCRIPT","Spoken Hook","Hook Type","Hook Tags","Tagged On","Duration (s)","Format","Format variant","Title in first 10s","Cuts per 10s","Format checked","Organic views (API)","Reach","Avg watch (s)","Avg watch %","Skip rate (3s)","Share rate","Save rate","Data note","TikTok row","TikTok views","TT match","Windsor pulled","Boosted views (est.)","Likes (organic)","Comments (organic)",
+  /* v0.7 vocabulary columns (47+): found anywhere by header, blank if missing */
+  "Style","Series (new)","Format (new)","Hook form","Format group","Subject (new)","Stance","Scope","Timing"];
+const CANON_V07 = 47;
+const CANON_ALIAS = {"Hook Type":["Hook angle"]};
 const hnorm = h => String(h||"").trim().toLowerCase();
 function colMapOf(header){
   const H=(header||[]).map(hnorm), map=[]; let ptr=0;
-  CANON.forEach((name,i)=>{ const j=H.indexOf(hnorm(name), ptr); const a = j>=0 ? j : (i===0?0:ptr); map.push(a); ptr=a+1; });
+  /* v0.7.3: a missing column maps to -1 (read as blank, never written), so retired columns can be deleted safely */
+  const find=(name,from)=>{ for(const n of [name, ...(CANON_ALIAS[name]||[])]){ const j=H.indexOf(hnorm(n), from); if(j>=0) return j; } return -1; };
+  CANON.forEach((name,i)=>{ if(i>=CANON_V07){ map.push(find(name,0)); return; } const j=find(name, ptr); const a = j>=0 ? j : (i===0?0:-1); map.push(a); if(a>=0) ptr=a+1; });
   const fol=H.map((h,i)=>h==="follows"?i:-1).filter(i=>i>=0);
   return {map, fol};
 }
-function canonRow(row, cm){ const out=cm.map.map(a=>row?.[a]??""); const f=cm.fol.map(a=>String(row?.[a]??"").trim()).find(Boolean); if(f) out[13]=f; return out; }
+function canonRow(row, cm){ const out=cm.map.map(a=>a<0?"":(row?.[a]??"")); const f=cm.fol.map(a=>String(row?.[a]??"").trim()).find(Boolean); if(f) out[13]=f; return out; }
 function canonPostsValues(values){ const cm=colMapOf(values[0]); return {values:[CANON.slice(), ...values.slice(1).map(r=>(r&&r.length)?canonRow(r,cm):[])], cm}; }
 const colA = i => { let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
 function postsRange(r, c0, c1){
@@ -1297,7 +1317,7 @@ function postsRange(r, c0, c1){
 }
 const TT_RANGE = "TikTok!A1:Z400", TT_LINK_RANGE = "TikTok!U1:U400", ANGLE_RANGE = "Angles!A1:E1000", SCORE_RANGE = "Scoring!A1:O500";
 const PFX = "postAnalyser.v05.";
-const CACHE_KEY = PFX+"cache2", LINES_KEY = PFX+"lines", SPON_KEY = PFX+"sponsored", PLAT_KEY = PFX+"platform", MODEL_KEY = PFX+"model", KEEP_KEY = PFX+"kept", KNOWN_KEY = PFX+"known", EXP_KEY = PFX+"expected", MIX_KEY = PFX+"outmix";
+const CACHE_KEY = PFX+"cache3", LINES_KEY = PFX+"lines", SPON_KEY = PFX+"sponsored", PLAT_KEY = PFX+"platform", MODEL_KEY = PFX+"model", KEEP_KEY = PFX+"kept", KNOWN_KEY = PFX+"known", EXP_KEY = PFX+"expected", MIX_KEY = PFX+"outmix";
 
 const TYPES = [
   ["Title-card opener","Opens by saying the series or product title and nothing else."],
@@ -1652,7 +1672,18 @@ function draftFor(p){
   return S.drafts[p.r];
 }
 const draftOk = d => !!d.format && (d.format!=="Other" || !!d.variant) && !!d.title10 && d.cuts!=null;
-function writeFormatLocal(p, vals){ const vr=S.data.values[p.r-1]; if(vr){ while(vr.length<32) vr.push(""); vr[26]=String(vals[0]); vr[27]=vals[1]; vr[28]=vals[2]; vr[29]=vals[3]; vr[30]=String(vals[4]); vr[31]=vals[5]; } }
+function writeFormatLocal(p, vals){ const vr=S.data.values[p.r-1]; if(vr){ while(vr.length<CANON.length) vr.push(""); vr[26]=String(vals[0]); vr[27]=vals[1]; vr[CANON_V07]=vals[1]; vr[28]=vals[2]; vr[29]=vals[3]; vr[30]=String(vals[4]); vr[31]=vals[5]; } }
+/* v0.7: the Style column is what the app reads now, so confirming a style writes it there too (old Format column kept until cleanup) */
+async function writeStyle(r, style){
+  const a=S.colMap&&S.colMap.map[CANON_V07]; if(a==null||a<0) return;
+  await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Posts!${colA(a)}${r}`, values:[[style||""]]},{cache:false});
+}
+/* writes each value to its own column, skipping any column that no longer exists (e.g. the retired Format column) */
+async function writeCells(r, start, vals){
+  const m=S.colMap&&S.colMap.map; if(!m) throw {code:"tool_error", server:SHEETS, message:"Tap Refresh first so I can find the Sheet's columns."};
+  for(let i=0;i<vals.length;i++){ const a=m[start+i]; if(a==null||a<0) continue;
+    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Posts!${colA(a)}${r}`, values:[[vals[i]]]},{cache:false}); }
+}
 async function confirmRow(r){
   const p=S.ig.find(x=>x.r===r); if(!p || p.checked || S.saving.has(r)) return;
   if(!S.mcp){ toast("Connectors aren't available in this view."); return; }
@@ -1665,7 +1696,8 @@ async function confirmRow(r){
     if(String(row[0]||"").trim()!==p.url) throw {code:"tool_error", server:SHEETS, message:"Rows have moved since this page loaded. Tap Refresh and try again."};
     if(String(row[30]||"").trim()) throw {code:"already"};
     const vals=[d.duration!=null?Math.round(d.duration):"", d.format, d.variant||"", d.title10, Math.round(d.cuts), sheetDate(new Date())];
-    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:postsRange(r,26,31), values:[vals]},{cache:false});
+    await writeCells(r, 26, vals);
+    await writeStyle(r, d.format);
     writeFormatLocal(p, vals); applyData(S.data, S.loadedAt, S.fromCache); saveCache(); toast("Confirmed");
   }catch(e){
     if(e?.code==="already") toast("Already confirmed. Nothing changed.");
@@ -1690,7 +1722,8 @@ async function approveAll(){
       if(String(row[0]||"").trim()!==p.url) throw {code:"tool_error", server:SHEETS, message:"Rows have moved since this page loaded. Tap Refresh and try again."};
       if(String(row[30]||"").trim()){ same++; continue; }
       const vals=[d.duration!=null?Math.round(d.duration):"", d.format, d.variant||"", d.title10, Math.round(d.cuts), sheetDate(new Date())];
-      await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:postsRange(p.r,26,31), values:[vals]},{cache:false});
+      await writeCells(p.r, 26, vals);
+      await writeStyle(p.r, d.format);
       writeFormatLocal(p, vals); ok++;
     }
   }catch(e){ failMsg=errText(e,SHEETS); }
@@ -1755,10 +1788,10 @@ function tabs(cur){
   if(cur==="scoring") return `<div class="sethead"><div><h2>How it works</h2><p class="small-note">Your settings, how scores and calls are worked out, and what the Model Lab found.</p></div></div>`;
   return `<nav class="tabs" aria-label="Views">${TABS.map(([h,l])=>`<a href="#${h}" ${h==="predict"?'class="feat"':""} ${cur===h?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`;
 }
-function soon(keys){ return `<div class="soonrow">${keys.map(k=>`<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.7</span><b>${esc(SOON[k][0])}</b><span>${esc(SOON[k][1])}</span></div>`).join("")}</div>`; }
+function soon(keys){ return `<div class="soonrow">${keys.map(k=>`<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>${esc(SOON[k][0])}</b><span>${esc(SOON[k][1])}</span></div>`).join("")}</div>`; }
 function taskCard(){
   const nIg=checkList().length, nTt=ttTodo().length, n=nIg+nTt; if(!n) return "";
-  const what=[nIg?`${nIg} format${nIg===1?"":"s"} to confirm`:"", nTt?`${nTt} TT-only vid${nTt===1?"":"s"} to tag`:""].filter(Boolean).join(", ");
+  const what=[nIg?`${nIg} style${nIg===1?"":"s"} to confirm`:"", nTt?`${nTt} TT-only vid${nTt===1?"":"s"} to tag`:""].filter(Boolean).join(", ");
   return `<div class="task"><div><b>${n} vid${n===1?"":"s"} to check</b><span>${what}. Confirmed data counts in the findings.</span></div><a class="btn hi sm" href="#check">Check now</a></div>`;
 }
 function pills(p, opts={}){
@@ -1783,7 +1816,7 @@ function postRow(p, extra){
 }
 function factorChips(p){
   const A=S.A[p.platform]; if(!A) return ""; const out=[];
-  ["hook","subject","length","format","variant","format-title","format-cuts"].forEach(k=>{
+  ["hook","fgroup","subject","length","format","variant","format-title","format-cuts"].forEach(k=>{
     const f=A.F[k]; if(!f) return;
     const v = (f.format && !p.confirmed) ? null : f.get(p)[0];
     if(k==="variant" && !v) return;
@@ -1858,8 +1891,8 @@ function viewObservations(){
   return tabs("observations")+`<p class="lede hintable" data-q="What counts as an observation?">Things that flipped lately, combinations that go the opposite way from their ingredients, hits and flops that went against their hook's usual result, and groups whose follows and comments tell a different story from their views. Each is against all your vids on the same platform. Tap one for the vids behind it, and mark the ones you already knew so new ones surface.</p>
     ${expSwitch()}${findingsList(true)}${lately()}
     <div class="sech"><h3>Coming next</h3></div>
-    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.7</span><b>Series vs expectation</b><span>Which series still beat what was expected for them this year, not just in 2024.</span></div>
-    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.7</span><b>Prediction misses</b><span>Once 7-day results come in, the Predict calls that were confidently wrong.</span></div>`;
+    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>Series vs expectation</b><span>Which series still beat what was expected for them this year, not just in 2024.</span></div>
+    <div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>Prediction misses</b><span>Once 7-day results come in, the Predict calls that were confidently wrong.</span></div>`;
 }
 function findingsList(full){
   const A=cur(), F=shownFindings(), hidden=A.findings.filter(f=>S.known.has(f.id)).length;
@@ -1885,7 +1918,7 @@ function findingsList(full){
 function lately(){
   if(S.platform==="both") return "";
   const A=cur(), rows=[];
-  for(const k of ["hook","subject","format","series"]){
+  for(const k of ["hook","subject","fgroup","format","series"]){
     const f=A.F[k]; if(!f) continue;
     f.groups.forEach(g=>{ const t=g.trend; if(t&&t.recent.ok) rows.push({f, g, s:t.recent.score, n:t.recent.n}); });
   }
@@ -1904,7 +1937,7 @@ function viewOverview(){
   const recent=[...A.hits,...A.flops].filter(p=>p.date&&p.date>=cut).sort((a,b)=>(b.date||0)-(a.date||0));
   const R = S.platform==="both" ? null : pickRecipes(A.combos,"score");
   const top = R && R.do[0];
-  const bd = S.platform==="both" ? "" : ["series","hook","format"].filter(k=>A.F&&A.F[k]).map(k=>{ const f=A.F[k], gs=f.groups.filter(g=>!g.small&&g.score!=null).sort((x,y)=>y.score-x.score); const g=gs[0]; if(!g) return "";
+  const bd = S.platform==="both" ? "" : ["series","hook","fgroup","format"].filter(k=>A.F&&A.F[k]).map(k=>{ const f=A.F[k], gs=f.groups.filter(g=>!g.small&&g.score!=null).sort((x,y)=>y.score-x.score); const g=gs[0]; if(!g) return "";
       return `<a class="bdrow" href="#breakdown-${f.key}--${slug(g.name)}"><span class="muted">Best ${esc(f.name.toLowerCase())}</span><b>${esc(f.key==="series"?sLabel(g.name):g.name)}</b><span class="bdn"><b class="${g.score>=1?"up":"dn"}">${fmtX(g.score)}</b> · ${g.n} vids</span></a>`; }).join("");
   const ideas = (typeof ideaCards==="function"&&PS.model) ? ideaCards().slice(0,3) : [];
   const P = S.platform==="tt"?"tt":"ig";
@@ -1918,7 +1951,7 @@ function viewOverview(){
     ${lately()}
     ${top?`<div class="sech"><h3>${S.recAll?"Positive recipes":"Top recipe"}</h3><a class="golink" href="#recipes">Go to recipes ›</a></div><ol class="rcp ov">${(S.recAll?R.do:[top]).map((o,i)=>recipeCard(o,"do",i,true)).join("")}</ol>${R.do.length>1?`<button type="button" class="btn ghost sm obsmore" data-recall aria-expanded="${!!S.recAll}">${S.recAll?"− Show just the top one":`+ Show all ${R.do.length} recipes`}</button>`:""}`:""}
     <div class="sech"><h3>Predict</h3><a class="golink" href="#predict">Go to Predict ›</a></div>
-    ${ideas.length?`<div class="plist">${ideas.map(c=>{ const t=PS.tried[c.id]||{}, pr=predictCall(P,c.series||t.series,t.hook,t.format); return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}</span>${callPill(pr)}</a>`; }).join("")}</div>`:`<p class="status">No Pipeline ideas waiting for a call.</p>`}
+    ${ideas.length?`<div class="plist">${ideas.map(c=>{ const t=PS.tried[c.id]||{}, pr=pairPill(P,c.series||t.series,t); return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}</span>${pr}</a>`; }).join("")}</div>`:`<p class="status">No Pipeline ideas waiting for a call.</p>`}
     <div class="sech"><h3>Coming next</h3></div>${soon(["split"])}`;
 }
 /* engagement model picker, shown wherever engagement is the thing on screen */
@@ -1943,7 +1976,7 @@ function recipeCard(o, side, i, compact){
     ${lift&&!compact?`<span class="hl muted">${lift}</span>`:""}</button>
     ${open?`<div class="ev"><div class="posts">${o.posts.slice(0,10).map(p=>postRow(p,"recipes")).join("")}</div>${o.n>10?`<p class="small-note">Showing 10 of ${o.n}.</p>`:""}</div>`:""}</li>`;
 }
-const PRED_KEYS = ["hook","format","length","series","format-title"];
+const PRED_KEYS = ["hook","fgroup","format","length","series","format-title"];
 function predict(A, sel){
   const ks=PRED_KEYS.filter(k=>sel[k]); if(!ks.length) return null;
   const val=(k,p)=>{ const f=A.F[k]; if(f.format&&!p.confirmed) return null; return f.get(p)[0]||null; };
@@ -1981,7 +2014,7 @@ function viewRecipes(){
     <p class="lede hintable" data-q="How is this worked out?">Pick the ingredients you're planning. With 3+ exact matches you get their typical reach and middle half; otherwise a rough guide from the nearest groups, weighted by size. It's a range from your past vids, not a promise.</p>
     ${predictor(A)}
     <div class="toolbar" style="margin-top:14px">${cycBtn("recmetric","Rank by",M==="out"?"Outcome":"Reach")}${cycBtn("recsort","Order",REC_SORTS[S.recSort||"best"])}${M==="out"?mixSub():""}</div>
-    <p class="lede hintable" data-q="What makes a recipe?">Combinations of 2 or 3 ingredients (hook, format, length, series, title, cuts, subject) from your ${PL[P]} vids. <b>Positive</b> recipes reached ${CFG.RECIPE_DO}× your avg. or more with at least half their vids above avg.; <b>Negative</b> recipes sat at ${CFG.RECIPE_AVOID}× or less. Each needs ${CFG.RECIPE_MIN}+ vids and has to beat its ingredients on their own, so it adds something. Reach is views (IG organic only); Outcome uses total views (boosts included), follows and comments (${mixText()}). Thin = 4–5 vids, fair = 6–9, solid = 10+. With about ${A.vid.length} vids, 3-ingredient recipes are mostly thin.${fmtNote?` Format, title and cuts only count confirmed vids (${fmtNote} not confirmed).`:""}</p>
+    <p class="lede hintable" data-q="What makes a recipe?">Combinations of 2 or 3 ingredients (hook, format group, style, length, series, title, cuts, subject) from your ${PL[P]} vids. <b>Positive</b> recipes reached ${CFG.RECIPE_DO}× your avg. or more with at least half their vids above avg.; <b>Negative</b> recipes sat at ${CFG.RECIPE_AVOID}× or less. Each needs ${CFG.RECIPE_MIN}+ vids and has to beat its ingredients on their own, so it adds something. Reach is views (IG organic only); Outcome uses total views (boosts included), follows and comments (${mixText()}). Thin = 4–5 vids, fair = 6–9, solid = 10+. With about ${A.vid.length} vids, 3-ingredient recipes are mostly thin.${fmtNote?` Style, title and cuts only count confirmed vids (${fmtNote} not confirmed).`:""}</p>
     <div class="sech"><h3>Positive <small>${R.do.length}</small></h3><span class="hint">From your hits</span></div>
     ${R.do.length?`<ol class="rcp">${R.do.map((o,i)=>recipeCard(o,"do",i)).join("")}</ol>`:`<p class="status">No recipe clears the bar yet.</p>`}
     <div class="sech"><h3>Negative <small>${R.avoid.length}</small></h3><span class="hint">From your flops</span></div>
@@ -2004,7 +2037,7 @@ function groupRows(f){
   const max=rk==="follows"?Math.max(0.0001,...groups.map(g=>val(g)||0)):Math.min(4,Math.max(2,...groups.map(g=>val(g)||0)));
   const meter=g=>`<span class="meter" aria-hidden="true"><i style="width:${Math.min(100,100*(val(g)||0)/max)}%"></i>${rk==="follows"?"":`<s style="left:${100/max}%"></s>`}</span>`;
   const lab = rk==="eng"?"Engagement":rk==="out"?"Outcome":rk==="follows"?"Follows/1k":"Reach";
-  const big = g => rk==="follows" ? `<span class="sc1"><b>${fmtF(g.follows1k)}</b><i>Follows/1k</i>${g.followsRatio!=null?`<small>${fmtX(g.followsRatio)} avg.</small>`:""}</span>` : `<span class="sc1"><b>${fmtX(val(g))}</b><i>${lab}</i></span>`;
+  const big = g => (S.excl && g.n<3) ? `<span class="sc1"><b>–</b><i>Too few vids</i></span>` : rk==="follows" ? `<span class="sc1"><b>${fmtF(g.follows1k)}</b><i>Follows/1k</i>${g.followsRatio!=null?`<small>${fmtX(g.followsRatio)} avg.</small>`:""}</span>` : `<span class="sc1"><b>${fmtX(val(g))}</b><i>${lab}</i></span>`;
   if(both){ const k=rk==="eng"?"res":"score"; return `<ol class="lb">${groups.map((g,i)=>`<li><a href="#breakdown-${f.key}--${slug(g.name)}"><span class="rk">${i+1}</span>
       <span><span class="nm">${esc(g.name)}</span>${g.small?' <span class="pill small">small sample</span>':""}<span class="hl">${g.nPairs} matched vid${g.nPairs===1?"":"s"} · ${leanPlain(g)}</span><span class="hl">${lab}: IG ${fmtX(g.ig?.[k])} · TT ${fmtX(g.tt?.[k])}</span></span>
       ${big(g)}${meter(g)}</a></li>`).join("")}</ol>`; }
@@ -2012,8 +2045,45 @@ function groupRows(f){
       <span><span class="nm">${esc(g.name)}</span>${g.small?' <span class="pill small">small sample</span>':""}<span class="hl">${beatTxt(g)}${S.platform==="ig"&&g.skip!=null?` · skip rate ${fmtPct(g.skip)}${g.skipN<g.n?` (${g.skipN} of ${g.n} vids)`:""}`:""}${rk!=="follows"&&g.follows1k!=null?` · ${fmtF(g.follows1k)} follows/1k`:""}${rk==="follows"?` · follows from ${g.followsN} of ${g.n} vids`:""}${g.resN<g.n&&rk==="eng"?` · engagement from ${g.resN}`:""}${g.trend&&g.trend.recent.ok&&g.trend.before.ok?` · ${fmtX(g.trend.before.score)} → ${fmtX(g.trend.recent.score)} lately`:""}</span></span>
       ${big(g)}${meter(g)}</a></li>`).join("")}</ol>`;
 }
+/* v0.7.6: Breakdown "Exclude" filter. Reruns the analysis on copies of the vids minus one group, so averages are
+   recalculated from what's left and the main numbers elsewhere in the app aren't touched. */
+const EXCL_FACTORS = ["series","fgroup","fmt","hook","hform","format","sponsored","subject","length"];
+/* v0.7.7: two steps on their own row: pick what kind of thing to leave out, then which one */
+const exclFactorOpts = fk => [["","None"], ...EXCL_FACTORS.filter(k=>k!==fk&&cur().F[k]).map(k=>[k, cur().F[k].name])];
+function exclGroupOpts(k){
+  const f=cur().F[k]; if(!f) return [];
+  return [["","Pick one"], ...f.groups.filter(g=>g.n>=2).sort((a,b)=>b.n-a.n).map(g=>[`${k}|${slug(g.name)}`, `${g.name} (${g.n})`])];
+}
+function exclRow(fk){
+  const ek=S.exclF||"";
+  const second = ek ? ddHtml("excl", "Leave out", S.excl||"", exclGroupOpts(ek))
+    : `<div class="fsel box dd off" aria-disabled="true"><span class="dd-btn"><span class="mono">Leave out</span><b>Pick a type first</b></span></div>`;
+  return `<div class="toolbar exclrow">${ddHtml("exclf","Exclude",ek,exclFactorOpts(fk))}${second}</div>`;
+}
+function exclInfo(){
+  if(!S.excl) return null;
+  const [k, gs]=S.excl.split("|"), f=cur().F[k], g=f&&f.groups.find(x=>slug(x.name)===gs);
+  return g ? {k, name:g.name, fname:f.name, n:g.n} : null;
+}
+function exclAnalysis(){
+  const x=exclInfo(); if(!x) return null;
+  const ck=[S.excl, S.platform, S.spon, S.model, S.showExpected, effRank()].join("~");
+  if(S.exclCache && S.exclCache.k===ck && S.exclCache.base===S.A) return S.exclCache.A;
+  const get=(makeFactors(S.ig.filter(scorable)).find(f=>f.key===x.k)||{}).get||(()=>[]);
+  const out = p => get(p).includes(x.name);
+  const m=new Map(), cl=a=>a.map(p=>{ const c={...p}; m.set(p,c); return c; });
+  const cig=cl(S.ig), ctt=cl(S.tt);
+  const kig=cig.filter(p=>!out(p)), ktt=ctt.filter(p=>!out(p)), kept=new Set([...kig,...ktt]);
+  [...kig,...ktt].forEach(c=>{ if(c.tt){ const t=m.get(c.tt); c.tt=t&&kept.has(t)?t:null; } if(c.ig){ const i=m.get(c.ig); c.ig=i&&kept.has(i)?i:null; }
+    if(!c.tt&&c.platform==="ig") c.highPair=false; if(!c.ig&&c.platform==="tt") c.highPair=false; });
+  const A=analyseAll(kig, ktt, new Date(), S.spon, S.model, S.W, {expected:S.showExpected});
+  S.exclCache={k:ck, base:S.A, A:A[S.platform]};
+  return S.exclCache.A;
+}
 function viewBreakdown(rest){
-  const A=cur(); const [fk, gs]=String(rest||"").split("--");
+  const [fk, gs]=String(rest||"").split("--");
+  if(S.exclF && S.exclF===(fk||S.lbFactor)){ S.exclF=""; S.excl=""; }
+  const A=exclAnalysis()||cur();
   const f=A.F[fk||S.lbFactor] || A.F.hook;
   if(fk && gs){
     const g=f.groups.find(x=>slug(x.name)===gs);
@@ -2026,10 +2096,12 @@ function viewBreakdown(rest){
   const lede = S.platform==="both"
     ? `Matched vids only. Reach and engagement blend each vid's IG and TT scores, each against its own platform's median. The lean compares the group's TT-to-IG split with your usual split.`
     : `${f.name} groups on ${PL[S.platform]}, ranked by ${rn.toLowerCase()}. Reach is views against all your ${PL[S.platform]} vids. ${engLabel()}: ${S.model==="mbs"?"weights fitted to your vids by the Model Lab, see How it works":"sends and likes a third each, watch % and seconds a sixth each"}. Follows/1k = new follows per 1,000 reached. Newer vids count more.`;
-  return tabs("breakdown")+mbsNote()+`<div class="toolbar">${ddHtml("factor","Break down by",f.key,FACTOR_ORDER.filter(k=>A.F[k]).map(k=>[k,A.F[k].name]))}${cycBtn("rank","Rank by",rn)}${rk==="eng"?modelSub():rk==="out"?mixSub():""}</div>
+  const xi=exclInfo();
+  return tabs("breakdown")+mbsNote()+`<div class="toolbar">${ddHtml("factor","Break down by",f.key,FACTOR_ORDER.filter(k=>A.F[k]).map(k=>[k,A.F[k].name]))}${cycBtn("rank","Rank by",rn)}${rk==="eng"?modelSub():rk==="out"?mixSub():""}</div>${exclRow(f.key)}
+    ${xi?`<p class="small-note excl-note">Leaving out ${esc(xi.fname.toLowerCase())} "${esc(xi.name)}" (${xi.n} vid${xi.n===1?"":"s"}). Averages are worked out from the ${A.vid?A.vid.length:"remaining"} vids left, so 1.00× = their avg. Groups with fewer than 3 vids show no number. <button type="button" class="xclr" data-exclclear>× Clear</button></p>`:""}
     <p class="lede hintable" data-q="What am I looking at?">${lede}</p>
     ${f.format&&S.platform!=="both"?`<p class="small-note">Only confirmed vids count here.${f.unconfirmed?` ${f.unconfirmed} not yet confirmed. <a href="#check">Check them</a>`:""}</p>`:""}
-    ${f.groups.length?groupRows(f):`<p class="status">${f.format||f.key==="length"?"No format data yet for this factor.":"No groups yet."}</p>`}
+    ${f.groups.length?groupRows(f):`<p class="status">${f.format||f.key==="length"?"No style data yet for this factor.":"No groups yet."}</p>`}
     <div class="legend hintable" data-q="What do the colours mean?">${S.platform!=="both"&&rk!=="follows"?`<span><s></s>1.00× = avg. vid</span>`:""}${S.platform==="ig"?"<span>IG reach uses organic views only; outcome uses total views incl. boosts.</span><span>Skip rate = share of views that left in the first 3 seconds; lower is better.</span>":""}${rk==="follows"&&S.platform==="ig"?"<span>IG follows come from the Follows column in Posts; groups count only vids with follows logged.</span>":""}</div>`;
 }
 function groupPage(f, g, base, crumbsArr){
@@ -2118,8 +2190,8 @@ function viewScoring(){
   const W=S.W||{}, a=S.active||{}, M=PS.model;
   const setBlock=k=>{ const w=W[k], x=a[k];
     return `<div class="hw-set"><div class="prow"><b>${esc(SETS[k].label)}</b><span class="small-note">${x?`on new vids <b>${x.fitHeld!=null?x.fitHeld.toFixed(2):"–"}</b> · ${x.n??"–"} vids · ${esc(x.date||"")}`:"no weights yet"}</span></div>${w?wRows(w):""}</div>`; };
-  const top = M ? Object.entries(M.f).filter(([k])=>k!=="baseline").sort((x,y)=>y[1]-x[1]) : [];
-  const fRow=([k,v])=>`<div class="wrow"><span>${esc(k.replace(/^series: /,"Series: ").replace(/^hook: /,"Hook: ").replace(/^format: /,"Format: ").replace(/^platform: /,"Platform: "))}</span><span class="wb"><i style="width:${Math.min(100,v/2*100)}%"></i></span><b>${v.toFixed(2)}×</b></div>`;
+  const top = k => M ? Object.entries(M.f[k]).filter(([x])=>x!=="baseline").sort((x,y)=>y[1]-x[1]) : [];
+  const fRow=([k,v])=>`<div class="wrow"><span>${esc(k.replace(/^one-off \(not a series\)$/,"One-off").replace(/^hook: (.*)$/,(_,h)=>"Hook: "+hl(h)).replace(/^format: /,"Format group: ").replace(/^style: /,"Style: ").replace(/^platform: /,"Platform: "))}</span><span class="wb"><i style="width:${Math.min(100,v/2*100)}%"></i></span><b>${v.toFixed(2)}×</b></div>`;
   return tabs("scoring")+`
   <h3 class="ph">Your settings</h3>
   <div class="pbox"><span class="mono" style="color:var(--muted);display:block;margin-bottom:6px">Hits and flops by</span>${seg("set-tm",S.tm,[["scale","Assumed"],["expected","Calculated"]],"Hits and flops by")}
@@ -2143,23 +2215,25 @@ function viewScoring(){
     <p class="small-note">"On new vids" is how well the score ranks vids it wasn't built on: 0 is chance, 1 is perfect. Roughly 0.74 means it catches about 3 of your top 5.</p></div>
 
   <h3 class="ph">How Predict works</h3>
-  <div class="pbox hw">${M?`<p>Before you post, the call multiplies a starting point (${M.f.baseline.toFixed(2)}×) by what your series, hook type and format have done in the past. TikTok gets one extra adjustment.</p>
-    <p>Above the middle cut-off (IG ${M.cut.ig.med}×${M.cut.tt?`, TT ${M.cut.tt.med}×`:""}) it's <b>Hit-leaning</b>, otherwise <b>Flop-leaning</b>. Inside the top or bottom fifth it's <b>Confident</b>, otherwise a <b>Toss-up</b>.</p>
-    <p>Right ${esc(M.acc.ig||"–")} on IG and ${esc(M.acc.tt||"–")} on TT, tested on vids it hadn't seen. Built ${esc(M.built||"–")}.</p>
-    <details class="qd"><summary class="hint-toggle">What does each ingredient do?</summary>${top.map(fRow).join("")}<p class="small-note">1.00× is neutral. Above lifts the call, below drags it.</p></details>`:`<p class="small-note">The Before-posting model tab couldn't be read.</p>`}
+  <div class="pbox hw">${M?`<p>Before you post, the call multiplies a starting point (IG ${M.f.ig.baseline.toFixed(2)}×, TT ${M.f.tt.baseline.toFixed(2)}×) by what your hook angle and style have done in the past, plus a one-off adjustment if it isn't in a series. TikTok also uses format group and one platform adjustment.</p>
+    <p>Series vids are called against all your vids (middle cut-off IG ${M.cut.ig.series.med}×, TT ${M.cut.tt.series.med}×). One-offs are called against your other one-offs only (IG ${M.cut.ig.one.med}×, TT ${M.cut.tt.one.med}×), so they're no longer marked down just for not being a series. Above the middle it's <b>Hit-leaning</b>, otherwise <b>Flop-leaning</b>. Inside the top or bottom fifth it's <b>Confident</b>, otherwise a <b>Toss-up</b>.</p>
+    <p>IG: ${esc(M.acc.ig||"–")}. TT: ${esc(M.acc.tt||"–")}. Tested on vids it hadn't seen. Model v2, built ${esc(M.built||"–")}.</p>
+    <details class="qd"><summary class="hint-toggle">What does each ingredient do?</summary><p class="small-note" style="margin-bottom:4px">IG</p>${top("ig").map(fRow).join("")}<p class="small-note" style="margin:8px 0 4px">TT</p>${top("tt").map(fRow).join("")}<p class="small-note">1.00× is neutral. Above lifts the call, below drags it.</p></details>`:`<p class="small-note">The Before-posting model v2 tab couldn't be read.</p>`}
     <p class="small-note">Each logged call is frozen when the card moves to Post, then graded 7 days later on the Model Lab's yardstick (organic views 50%, follows 25%, comments 25%).</p></div>
 
   <h3 class="ph">Behind the scenes: the Model Lab</h3>
-  <div class="pbox hw"><p>A separate project (private GitHub repo, mbs-model-lab) where Claude tests ideas on your data one at a time and only keeps what makes predictions better on vids the model hasn't seen. 99 experiments so far.</p>
+  <div class="pbox hw"><p>A separate project (private GitHub repo, mbs-model-lab) where Claude tests ideas on your data one at a time and only keeps what makes predictions better on vids the model hasn't seen. 145 experiments so far.</p>
     <p><b>What it found</b></p>
     <ul class="hwl"><li>Boosted views skewed everything, so scores now use organic views only.</li>
       <li>Skip rate is the best reaction signal on IG. Likes and comments added nothing.</li>
       <li>Series is the biggest factor. A recognisable series beats one-off reactive posts, and riding a trending moment hasn't helped.</li>
+      <li>The old call marked 85% of one-offs as flops because it compared them with series vids. Judged against other one-offs, it ranks them fine, so that's what Predict does now.</li>
+      <li>Hook form (question or statement), scope, timing, opening and a cut in the first 3 seconds were tested and added nothing to the call. They're kept as data.</li>
       <li>Your house opener (calm green screen, subject shown straight away) works. There isn't enough variety in openers to learn more yet.</li>
       <li>Speaking pace, similarity to past vids, a blind hook rating, Google Trends and first-3-seconds frames didn't improve anything.</li>
       <li>Recent IG vids really are lower: 15 of the last 20 sit below the median of the 15 before them.</li></ul>
-    <p><b>Data it uses</b>: the Posts and TikTok tabs (Windsor pulls), transcripts from Drive, and your tags for series, hook type and format.</p>
-    <p class="small-note">Rerun the lab every ~10 new vids. New weights and multipliers land in the Scoring and Before-posting model tabs, and this app picks them up on Refresh.</p></div>
+    <p><b>Data it uses</b>: the Posts and TikTok tabs (Windsor pulls), transcripts from Drive, and your tags for series, hook angle, format group and style.</p>
+    <p class="small-note">Rerun the lab every ~10 new vids. New weights and multipliers land in the Scoring and Before-posting model v2 tabs, and this app picks them up on Refresh.</p></div>
   <div class="sech"><h3>Coming next</h3></div>${soon(["history","split"])}`;
 }
 function viewPost(r, plat){
@@ -2174,7 +2248,7 @@ function viewPost(r, plat){
   const links=`<div class="row" style="margin-top:10px">${p.url?`<a class="btn ghost xs" href="${esc(p.url)}" target="_blank" rel="noopener">Open ${isIg?"post":"TT"}</a>`:""}${p.link?`<a class="btn ghost xs" href="${esc(p.link)}" target="_blank" rel="noopener">Transcript</a>`:""}${partner?`<a class="btn ghost xs" href="${href(partner)}">${isIg?"TT":"IG"} version${partner.match&&partner.match!=="High"||p.diffCut?" (different cut)":""}</a>`:""}</div>`;
   if(isIg && (p.noVideo || p.noInsights)){
     return head+`<div class="notice">${p.noVideo?"Not a video, so it isn't scored.":"IG returned no insights for this post, so it has no reach or engagement scores."}</div>
-      <dl class="dl"><div><dt>Total views (col I)</dt><dd>${fmtN(p.total)}</dd></div><div><dt>Likes</dt><dd>${fmtN(p.likes)}</dd></div><div><dt>Comments</dt><dd>${fmtN(p.comments)}</dd></div><div><dt>Date</dt><dd>${esc(p.dateText)}</dd></div>${p.note?`<div><dt>Data note</dt><dd>${esc(p.note)}</dd></div>`:""}</dl>`+links;
+      <dl class="dl"><div><dt>Total views (incl. boost)</dt><dd>${fmtN(p.total)}</dd></div><div><dt>Likes</dt><dd>${fmtN(p.likes)}</dd></div><div><dt>Comments</dt><dd>${fmtN(p.comments)}</dd></div><div><dt>Date</dt><dd>${esc(p.dateText)}</dd></div>${p.note?`<div><dt>Data note</dt><dd>${esc(p.note)}</dd></div>`:""}</dl>`+links;
   }
   if(p.reachRatio==null) return head+`<div class="notice">Not scored in the current view (sponsored vids are excluded).</div>`+links;
   const m=p.med||{};
@@ -2203,9 +2277,12 @@ function viewPost(r, plat){
       <div><dt>Reach</dt><dd>${p.reach!=null?fmtN(p.reach):p.reachIsEst?"~"+fmtN(Math.round(p.reachUsed))+" (estimated from views)":"–"}</dd></div>
       <div><dt>Likes · comments</dt><dd>${fmtN(p.likes)} · ${fmtN(p.comments)}${p.boosted&&p.likesOrg!=null?` (organic ${fmtN(p.likesOrg)} · ${fmtN(p.commentsOrg)})`:""}</dd></div>
       <div><dt>Series</dt><dd>${esc(p.series)}</dd></div>
+      <div><dt>Format</dt><dd>${esc([p.fmt,p.fgroup&&`(${p.fgroup})`].filter(Boolean).join(" ")||"–")}</dd></div>
+      <div><dt>Style</dt><dd>${esc(p.format||"–")}</dd></div>
+      <div><dt>Hook</dt><dd>${esc([p.type,p.hform].filter(Boolean).join(" · ")||"–")}</dd></div>
       <div><dt>Date</dt><dd>${esc(p.dateText)}</dd></div>
       <div><dt>Duration</dt><dd>${p.duration!=null?Math.round(p.duration)+"s":"–"}</dd></div>
-      ${isIg?`<div><dt>Format check</dt><dd>${p.confirmed?"Confirmed "+esc(p.checked):"Not confirmed"}</dd></div>`:`<div><dt>IG match</dt><dd>${esc(p.match)}${p.repost?" · repost":""}</dd></div>`}
+      ${isIg?`<div><dt>Style check</dt><dd>${p.confirmed?"Confirmed "+esc(p.checked):"Not confirmed"}</dd></div>`:`<div><dt>IG match</dt><dd>${esc(p.match)}${p.repost?" · repost":""}</dd></div>`}
     </dl>
     <p class="small-note">Numbers in brackets are each signal against your avg. vid, for the signals the score uses.</p>
     ${p.shareNote?`<p class="small-note">${esc(p.shareNote)}, so send rate is left out of engagement.</p>`:""}
@@ -2225,7 +2302,7 @@ function viewCheck(){
       <div class="cg"><label>Cuts per 10s</label><div class="step"><button type="button" data-step="${p.r}|-1" aria-label="Fewer">−</button><b>${d.cuts!=null?d.cuts:"–"}</b><button type="button" data-step="${p.r}|1" aria-label="More">+</button></div></div>
       <div class="cg"><label>Title</label>${sg(p.r,"title10",["Yes","No"],d.title10)}</div>
       ${(d.format==="Other"||d.variant||S.varOpen.has(p.r))?`<div class="cg wide"><label>Variant ${d.format==="Other"?"(needed)":"(optional)"}</label>${sg(p.r,"variant",VARIANTS,d.variant)}<input class="num" style="margin-top:6px" data-cvar="${p.r}" type="text" placeholder="Or type your own" aria-label="Custom variant" value="${esc(VARIANTS.includes(d.variant)?"":(d.variant||""))}"></div>`:`<div class="cg varbtn"><label>Variant</label><button class="btn ghost sm" type="button" data-showvar="${p.r}">+ Add</button></div>`}
-      <div class="cg fmt wide"><label>Format</label>${sg(p.r,"format",FORMATS,d.format)}</div>
+      <div class="cg fmt wide"><label>Style</label>${sg(p.r,"format",FORMATS,d.format)}</div>
       <button class="btn hi sm" type="button" data-confirm="${p.r}" ${busy||!full?"disabled":""}>${busy?'<span class="spin"></span>':"Looks right"}</button>
     </div>`;}).join("");
   const TT=ttTodo(); const known=knownTypes().map(k=>k[0]);
@@ -2234,15 +2311,15 @@ function viewCheck(){
     return `<div class="trow"><div class="ch"><a href="${esc(t.url)}" target="_blank" rel="noopener" class="q">${esc(t.title)} ↗</a><span class="m">${esc(t.dateText)} · ${fmtN(t.views)} views · TT row ${t.r}</span></div>
       ${!pr?`<p class="small-note">${S.ttBusy?'<span class="spin"></span> Claude is reading the transcript…':"Waiting for a proposal."}</p>`:`
       ${pr.hook?`<p class="hookq">"${esc(pr.hook)}"</p>`:""}${pr.err?`<p class="small-note">${esc(pr.err)}</p>`:""}
-      <div class="cg"><label for="ttt-${t.r}">Hook type</label><select id="ttt-${t.r}" data-tttype="${t.r}"><option value="">Pick a type</option>${[...new Set([...known, pr.type].filter(Boolean))].map(n=>`<option ${n===pr.type?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
+      <div class="cg"><label for="ttt-${t.r}">Hook angle</label><select id="ttt-${t.r}" data-tttype="${t.r}"><option value="">Pick an angle</option>${[...new Set([...known, pr.type].filter(Boolean))].map(n=>`<option ${n===pr.type?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
       <div class="cg"><label for="ttg-${t.r}">Hook tags</label><input class="num" id="ttg-${t.r}" data-tttags="${t.r}" type="text" value="${esc(pr.tags)}" placeholder="question, number"></div>
       <button class="btn hi sm" type="button" data-ttapprove="${t.r}" ${busy||!pr.type?"disabled":""}>${busy?'<span class="spin"></span>':"Approve and save"}</button>`}</div>`;
   }).join("");
   S.crumbs=[["Overview","overview"],["Check new vids"]];
-  return `<h2 style="margin-bottom:6px">Check new vids</h2><p class="lede">IG formats: Claude pre-filled these from the vids; new posts start blank. Fix anything that's wrong, then "Looks right". TT-only vids: Claude proposes a hook type from the transcript, and nothing is written until you approve it.</p>
+  return `<h2 style="margin-bottom:6px">Check new vids</h2><p class="lede">IG styles: Claude pre-filled these from the vids; new posts start blank. Fix anything that's wrong, then "Looks right". TT-only vids: Claude proposes a hook angle from the transcript, and nothing is written until you approve it.</p>
     ${TT.length?`<div class="sech"><h3>TT-only vids to tag <small>${TT.length}</small></h3><span class="hint">Saved to TikTok tab columns Y and Z</span></div><div class="clist">${ttRows}</div>`:""}
-    <div class="sech"><h3>IG formats to confirm <small>${L.length}</small></h3><span class="hint">Matched TTs inherit these</span></div>
-    ${L.length?`<div class="row" style="margin:0 0 10px"><button class="btn hi" id="approveBtn" type="button" data-approve ${ready&&!S.approving?"":"disabled"}>Approve all (${ready} ready)</button></div><div class="clist">${rows}</div>`:`<p class="status">All IG formats are confirmed.</p>`}`;
+    <div class="sech"><h3>IG styles to confirm <small>${L.length}</small></h3><span class="hint">Matched TTs inherit these</span></div>
+    ${L.length?`<div class="row" style="margin:0 0 10px"><button class="btn hi" id="approveBtn" type="button" data-approve ${ready&&!S.approving?"":"disabled"}>Approve all (${ready} ready)</button></div><div class="clist">${rows}</div>`:`<p class="status">All IG styles are confirmed.</p>`}`;
 }
 function viewAngles(){
   const can=!!S.sample; const P=S.platform==="tt"?"tt":"ig";
@@ -2253,7 +2330,7 @@ function viewAngles(){
   return tabs("angles")+`<div class="panel"><label for="angleIn">Topic or brand</label>
     <form class="inrow" id="angleForm"><input id="angleIn" type="text" placeholder="Aesop, or celebrity fragrance launches" value="${esc(S.angleInput)}" ${can?"":"disabled"} autocomplete="off">
     <button class="btn" type="submit" ${can&&!S.angleBusy?"":"disabled"}>${S.angleBusy?'<span class="spin"></span> Thinking':"Suggest angles"}</button></form>
-    <p class="small-note hintable" data-q="Where do these angles come from?" style="margin-top:8px">${can?`Angle ideas built on your ${PL[P]} hook types  and what's working lately, not hook wording. Each shows what it's based on and a platform lean, which needs ${CFG.LEAN_MIN_PAIRS}+ matched vids.`:"Claude isn't available in this view, so angle suggestions are off."}</p></div>
+    <p class="small-note hintable" data-q="Where do these angles come from?" style="margin-top:8px">${can?`Angle ideas built on your ${PL[P]} hook angles and what's working lately, not hook wording. Each shows what it's based on and a platform lean, which needs ${CFG.LEAN_MIN_PAIRS}+ matched vids.`:"Claude isn't available in this view, so angle suggestions are off."}</p></div>
     ${S.angleErr?`<div class="notice err" style="margin-top:12px">${esc(S.angleErr)}</div>`:""}${list?`<ul class="angles">${list}</ul>`:""}`;
 }
 const engTier = v => v==null||!(v>0) ? null : v>=CFG.VIRAL?"viral": v>=CFG.HIT?"hit": v<=CFG.FLOP?"flop": v<CFG.POOR?"poor":"average";
@@ -2328,7 +2405,7 @@ function summary(){
   const mdl=S.platform==="tt"?"mbs":S.model, fit=S.A.fits[S.platform][mdl];
   const labFit=(S.active||{})[S.platform==="tt"?"tt":"ig_skip"]?.fitHeld; const fitTxt = `Score accuracy on new vids <b>${labFit!=null?labFit.toFixed(2):"–"}</b>`;
   const folN=A.vid.filter(p=>p.follows!=null).length;
-  const conf = S.platform==="ig" ? `<b>${A.vid.filter(p=>p.confirmed).length}</b> of ${v} formats confirmed${boosted?` · <b>${boosted}</b> boosted`:""}` : `<b>${A.vid.filter(p=>p.ig).length}</b> matched · <b>${A.vid.filter(p=>p.ttOnly).length}</b> TT only`;
+  const conf = S.platform==="ig" ? `<b>${A.vid.filter(p=>p.confirmed).length}</b> of ${v} styles confirmed${boosted?` · <b>${boosted}</b> boosted`:""}` : `<b>${A.vid.filter(p=>p.ig).length}</b> matched · <b>${A.vid.filter(p=>p.ttOnly).length}</b> TT only`;
   const org=Math.max(0,v-spon), pct=v?Math.round(100*spon/v):0;
   const isInt=p=>/^integrat/i.test(String(p.sponsorText||"")), integ=A.vid.filter(p=>p.sponsored&&isInt(p)).length, ded=spon-integ;
   $("#summary").innerHTML=`<div class="statbox ${S.ratioOpen?"ropen":""}">${tog()}<div class="st-head"><div class="st-main"><b>${v}</b><span>${PLF[S.platform]} vids</span></div><span class="st-conf">${fitTxt}<br>${folN<v?`<span class="dled need" aria-hidden="true"></span>`:`<span class="dled done" aria-hidden="true"></span>`}Follows logged <b>${folN}</b> of ${v}${folN<v?` · <span class="miss">${v-folN} to add</span>`:""}</span></div>${S.ratioOpen?`<span class="st-conf">${conf}</span>${tierBar(A.vid,false)}<div class="st-row"><div class="st-lab3"><span>Sponsored <b>${spon}</b></span><span class="mid">${pct}%</span><span><b>${org}</b> organic</span></div><div class="split" role="img" aria-label="${spon} sponsored (${ded} dedicated, ${integ} integrated), ${org} not sponsored, ${pct}% sponsored">${ded?`<i class="s-spon" style="flex:${ded} 0 0"></i>`:""}${integ?`<i class="s-int" style="flex:${integ} 0 0"></i>`:""}${org?`<i class="s-org" style="flex:${org} 0 0"></i>`:""}</div></div>${tierHint}`:""}${scatFold()}</div>`;
@@ -2409,71 +2486,84 @@ function decorateHints(){
   });
 }
 
-/* ---------- v0.6 Predict: before-posting call, hook swaps, prediction log ---------- */
-const MODEL_RANGE="'Before-posting model'!A1:D80", PIPE_RANGE="Pipeline!A1:R200", PLOG_RANGE="'Prediction log'!A1:O300";
+/* ---------- v0.7 Predict: before-posting call (model v2), hook swaps, prediction log ---------- */
+const MODEL_RANGE="'Before-posting model v2'!A1:C120", PIPE_RANGE="Pipeline!A1:S200", PLOG_RANGE="'Prediction log'!A1:P300";
+/* v0.7: a vid is either in a series or a one-off. Meet the Maker is a format now, so it counts as a one-off. */
 const SERIES_KEY = n => { const s=String(n||"").trim().toLowerCase();
-  if(!s||s==="standalone") return "Standalone";
+  if(!s||s==="standalone"||s==="one-off"||s==="one off"||s==="meet the maker"||s==="maker") return "One-off";
   if(s==="product vs marketing"||s==="pvm") return "PvM";
-  if(s==="meet the maker"||s==="maker") return "Maker";
   if(s==="says about you"||s==="wyxsay") return "Says About You";
-  if(s==="other series"||s==="other") return "Other series";
   return "Other series"; };
-const SERIES_LABEL = {"PvM":"PvM","Maker":"Maker","Says About You":"WYXSAY","Standalone":"One-off","Other series":"Other"};
-const sLabel = n => { const k=SERIES_KEY(n); return k==="Other series"&&n&&!/^other/i.test(n) ? `Other (${n})` : SERIES_LABEL[k]; };
-const PS_FORMATS = ["Green screen","Mixed","Talking head"];
-const PS = {model:null, pipe:[], log:[], tried:{}, loose:{plat:"ig", title:"", series:"", hook:"", format:""}, busy:new Set(), graded:false, err:""};
+const isOneOff = n => SERIES_KEY(n)==="One-off";
+const SERIES_LABEL = {"PvM":"PvM","Says About You":"WYXSAY","One-off":"One-off","Other series":"Other"};
+const sLabel = n => { const k=SERIES_KEY(n); return k==="Other series"&&n&&!/^other/i.test(n) ? String(n) : SERIES_LABEL[k]; };
+const PS_FORMATS = ["Green screen","Mixed","Talking head"]; /* styles */
+/* v0.7.1: shorter hook names Sonny uses. Display only: the Sheet and model keep the original names. */
+const HOOK_LABEL = {"Good product or just good marketing?":"Good product or marketing","Paying for X or Y?":"Product vs marketing","Says about you":"What x says about you"};
+const hl = h => HOOK_LABEL[h]||h;
+const PS_GROUPS = ["Spotlight","Reaction","Breakdown","Verdict","Archetypes","Roundup"];
+const PS = {model:null, pipe:[], log:[], tried:{}, loose:{plat:"ig", title:"", series:"", hook:"", format:"", fgroup:""}, busy:new Set(), graded:false, err:""};
 
 function parseModel(values){
   if(!values||!values.length) return null;
-  const M={f:{}, cut:{}, built:"", acc:{}};
-  let inF=false;
+  const M={f:{ig:{},tt:{}}, cut:{ig:{},tt:{}}, built:"", acc:{}, rate:{}};
+  const cuts=t=>{ const g=k=>{ const m=String(t).match(new RegExp(k+"\\s+([0-9.]+)")); return m?parseFloat(m[1]):NaN; }; return {p20:g("p20"), med:g("median"), p80:g("p80")}; };
   values.forEach(r=>{
-    const a=String(r[0]||"").trim(), b=String(r[1]||"").trim();
-    if(!a){ return; }
-    if(a==="Built") M.built=b;
-    else if(/^Honest accuracy IG/i.test(a)) M.acc.ig=b;
-    else if(/^Honest accuracy TT/i.test(a)) M.acc.tt=b;
-    else if(a==="IG"||a==="TT"){ const k=a.toLowerCase(); M.cut[k]={p20:parseFloat(r[1]), med:parseFloat(r[2]), p80:parseFloat(r[3])}; }
-    else if(a==="Factor") inF=true;
-    else if(inF){ const v=parseFloat(b); if(isFinite(v)) M.f[a]=v; }
+    const a=String(r[0]||"").trim(), b=String(r[1]||"").trim(), c=String(r[2]||"").trim();
+    if(!a) return;
+    if(a==="Built") { M.built=b; return; }
+    const m=a.match(/^(IG|TT)\s+(.+)$/); if(!m) return;
+    const k=m[1].toLowerCase(), rest=m[2];
+    if(rest==="model"){ const n=re=>{ const x=c.match(re); return x?x[1]:null; };
+      const right=n(/right ~(\d+)%/), conf=n(/confident ~(\d+)%/), one=n(/one-offs vs one-offs ~(\d+)%/);
+      if(right) M.rate[k]=+right;
+      M.acc[k]=right?`hit/flop call right about ${right}% of the time${conf?` (${conf}% when confident)`:""}${one?`, one-offs vs one-offs about ${one}%`:""}`:c; return; }
+    if(/^cut-offs \(series/i.test(rest)){ M.cut[k].series=cuts(b); return; }
+    if(/^cut-offs \(one-off/i.test(rest)){ M.cut[k].one=cuts(b); return; }
+    if(rest==="Factor") return;
+    const v=parseFloat(b); if(isFinite(v)) M.f[k][rest]=v;
   });
-  if(!isFinite(M.f.baseline)||!M.cut.ig) return null;
+  const ok=k=>isFinite(M.f[k].baseline)&&M.cut[k].series&&isFinite(M.cut[k].series.med)&&M.cut[k].one&&isFinite(M.cut[k].one.med);
+  if(!ok("ig")||!ok("tt")) return null;
   return M;
 }
-const mult = (k) => { const v=PS.model.f[k]; return isFinite(v)?v:1; };
-function predictCall(plat, series, hook, format){
-  const M=PS.model; if(!M||!series||!hook||!format) return null;
-  const sk=SERIES_KEY(series), cut=M.cut[plat]||M.cut.ig;
-  let v=M.f.baseline*mult("series: "+sk)*mult("hook: "+hook)*mult("format: "+format);
-  if(plat==="tt") v*=mult("platform: TikTok");
+const mult = (plat,k) => { const v=PS.model.f[plat][k]; return isFinite(v)?v:1; };
+const ONEOFF_ROW = "one-off (not a series)";
+/* IG: baseline × one-off × hook type × style. TT adds format group and the TikTok row. One-offs are called against one-off cut-offs. */
+function predictCall(plat, series, hook, format, fgroup){
+  const M=PS.model; if(!M||!series||!hook||!format||(plat==="tt"&&!fgroup)) return null;
+  const sk=SERIES_KEY(series), one=sk==="One-off", cut=one?M.cut[plat].one:M.cut[plat].series;
+  const parts=[[one?ONEOFF_ROW:null, "One-off"],["hook: "+hook, hl(hook)+" hook"],["style: "+format, format]];
+  if(plat==="tt") parts.push(["format: "+fgroup, fgroup], ["platform: TikTok", null]);
+  let v=M.f[plat].baseline; parts.forEach(([k])=>{ if(k) v*=mult(plat,k); });
   const call=v>cut.med?"Hit-leaning":"Flop-leaning", conf=(v>cut.p80||v<cut.p20)?"Confident":"Toss-up";
-  const push=[["series: "+sk, sLabel(series)+" series"],["hook: "+hook, hook+" hook"],["format: "+format, format]]
-    .map(([k,l])=>({l, m:mult(k)})).filter(x=>x.m!==1);
-  return {v:Math.round(v*100)/100, call, conf, push, sk};
+  /* the one-off row is left out of "what's pushing it": one-offs are already judged against one-offs */
+  const push=parts.filter(([k,l])=>k&&l&&k!==ONEOFF_ROW).map(([k,l])=>({l, m:mult(plat,k)})).filter(x=>x.m!==1);
+  return {v:Math.round(v*100)/100, call, conf, push, sk, one};
 }
 function hookPool(){
   if(!PS.model) return [];
-  const hooks=Object.keys(PS.model.f).filter(k=>k.startsWith("hook: ")).map(k=>k.slice(6));
+  const hooks=[...new Set(["ig","tt"].flatMap(k=>Object.keys(PS.model.f[k]).filter(x=>x.startsWith("hook: ")).map(x=>x.slice(6))))];
   const all=[...S.ig,...S.tt].filter(p=>p.type);
   return hooks.map(h=>{ const ps=all.filter(p=>p.type===h); const by={}; ps.forEach(p=>{ const k=SERIES_KEY(p.series); by[k]=(by[k]||0)+1; });
     const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-    return {h, n:ps.length, tied: top&&ps.length&&top[1]/ps.length>=0.7&&top[0]!=="Standalone"&&top[0]!=="Other series" ? SERIES_LABEL[top[0]] : ""}; })
+    return {h, n:ps.length, tied: top&&ps.length&&top[1]/ps.length>=0.7&&top[0]!=="One-off"&&top[0]!=="Other series" ? SERIES_LABEL[top[0]] : ""}; })
     .filter(x=>x.n>=3);
 }
-function hookSwaps(plat, series, hook, format){
-  const now=predictCall(plat,series,hook,format); if(!now||now.call==="Hit-leaning") return [];
-  return hookPool().filter(x=>x.h!==hook).map(x=>({...x, p:predictCall(plat,series,x.h,format)}))
+function hookSwaps(plat, series, hook, format, fgroup){
+  const now=predictCall(plat,series,hook,format,fgroup); if(!now||now.call==="Hit-leaning") return [];
+  return hookPool().filter(x=>x.h!==hook).map(x=>({...x, p:predictCall(plat,series,x.h,format,fgroup)}))
     .filter(x=>x.p&&x.p.call==="Hit-leaning").sort((a,b)=>b.p.v-a.p.v).slice(0,2);
 }
 function parsePipe(values){
   const out=[]; (values||[]).slice(1).forEach((r,i)=>{ const id=String(r[0]||"").trim(); if(!id) return;
-    out.push({r:i+2, id, title:r[1]||"", series:r[2]||"", stage:r[3]||"", parked:!!String(r[9]||"").trim(), url:r[13]||"", hook:r[16]||"", format:r[17]||""}); });
+    out.push({r:i+2, id, title:r[1]||"", series:r[2]||"", stage:r[3]||"", parked:!!String(r[9]||"").trim(), url:r[13]||"", hook:r[16]||"", format:r[17]||"", fgroup:r[18]||""}); });
   return out;
 }
 function parseLog(values){
   const out=[]; (values||[]).slice(1).forEach((r,i)=>{ if(!r||!r.some(c=>String(c||"").trim())) return;
     out.push({r:i+2, logged:r[0]||"", id:String(r[1]||"").trim(), title:r[2]||"", plat:/tt/i.test(r[3])?"tt":"ig", series:r[4]||"", hook:r[5]||"", format:r[6]||"",
-      pred:r[7]||"", call:r[8]||"", conf:r[9]||"", built:r[10]||"", posted:r[11]||"", actual:r[12]||"", right:r[13]||""}); });
+      pred:r[7]||"", call:r[8]||"", conf:r[9]||"", built:r[10]||"", posted:r[11]||"", actual:r[12]||"", right:r[13]||"", fgroup:r[15]||""}); });
   return out;
 }
 async function readPredict(){
@@ -2481,8 +2571,9 @@ async function readPredict(){
   const gv = range => m.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range},{cache:false}).then(x=>unwrap(x.payload)?.values||[]).catch(()=>null);
   const [mv,pv,lv]=await Promise.all([gv(MODEL_RANGE),gv(PIPE_RANGE),gv(PLOG_RANGE)]);
   PS.model=parseModel(mv); PS.pipe=parsePipe(pv); PS.log=parseLog(lv);
-  PS.err = !PS.model ? "Couldn't read the Before-posting model tab, so there's no call yet. Check the tab, then tap Refresh." : "";
-  PS.pipe.forEach(c=>{ PS.tried[c.id]=PS.tried[c.id]||{hook:c.hook, format:c.format, series:c.series}; });
+  PS.err = !PS.model ? "Couldn't read the Before-posting model v2 tab, so there's no call yet. Check the tab, then tap Refresh." : "";
+  PS.hdr = {pipe:(pv&&pv[0])||[], log:(lv&&lv[0])||[]};
+  PS.pipe.forEach(c=>{ PS.tried[c.id]=PS.tried[c.id]||{hook:c.hook, format:c.format, fgroup:c.fgroup, series:c.series}; });
   await gradeDue();
 }
 const ideaCards = () => PS.pipe.filter(c=>!/^(post|later|archived)$/i.test(c.stage)&&!c.parked);
@@ -2490,9 +2581,9 @@ const logFor = id => PS.log.find(l=>l.id&&l.id===id);
 const normUrl = u => String(u||"").replace(/[?#].*$/,"").replace(/\/+$/,"").toLowerCase();
 
 /* lab yardstick: organic views 50 / follows 25 / comments 25 vs medians of vids posted before the model was built */
-function labGrade(p, call, built){
+function labGrade(p, call, built, one){
   const bd=parseDate(built)||new Date();
-  const pool=(p.platform==="tt"?S.tt:S.ig).filter(scorable).filter(x=>x.date&&x.date<bd);
+  const pool=(p.platform==="tt"?S.tt:S.ig).filter(scorable).filter(x=>x.date&&x.date<bd).filter(x=>!one||isOneOff(x.series));
   if(pool.length<10) return null;
   const keep=CFG.OUT_W; CFG.OUT_W={views:50, follows:25, comments:25};
   try{ const med=mediansOf(pool), a=outcomeOf(p,med), pm=median(pool.map(x=>outcomeOf(x,med)).filter(x=>x!=null));
@@ -2505,7 +2596,7 @@ async function gradeDue(){
     const card=PS.pipe.find(c=>c.id===l.id), u=normUrl(card&&card.url); if(!u) continue;
     const p=(l.plat==="tt"?S.tt:S.ig).find(x=>normUrl(x.url)===u); if(!p||!p.date) continue;
     if((Date.now()-p.date.getTime())/864e5<7) continue;
-    const g=labGrade(p,l.call,l.built); if(!g) continue;
+    const g=labGrade(p,l.call,l.built,isOneOff(l.series)); if(!g) continue;
     try{ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!M${l.r}:N${l.r}`, values:[[g.actual, g.right?"✓":"✗"]]},{cache:false}); l.actual=String(g.actual); l.right=g.right?"✓":"✗"; }
     catch(e){ PS.err="Couldn't write a 7-day result: "+errText(e,SHEETS); }
   }
@@ -2515,68 +2606,82 @@ function hitRate(){
   PS.log.filter(l=>l.right==="✓"||l.right==="✗").forEach(l=>{ g[l.plat][1]++; if(l.right==="✓") g[l.plat][0]++; });
   return {g, wait};
 }
+/* both platforms; a split pill when IG and TT disagree, otherwise the current platform's pill */
+function pairPill(P, s, t){
+  const ig=predictCall("ig",s,t.hook,t.format,t.fgroup), tt=predictCall("tt",s,t.hook,t.format,t.fgroup);
+  if(ig&&tt&&ig.call!==tt.call){ const h=c=>c.call==="Hit-leaning"; return `<span class="pc pc-mix" title="IG ${ig.call} · ${ig.conf}, TT ${tt.call} · ${tt.conf}"><i class="${h(ig)?"pc-hit":"pc-flop"}">IG ${h(ig)?"hit":"flop"}</i><i class="${h(tt)?"pc-hit":"pc-flop"}">TT ${h(tt)?"hit":"flop"}</i></span>`; }
+  return callPill(P==="tt"?tt:ig);
+}
+function otherNote(P, s, t, pr){
+  if(!pr) return ""; const O=P==="tt"?"ig":"tt", o=predictCall(O,s,t.hook,t.format,t.fgroup);
+  if(!o) return O==="tt"?`<p class="small-note" style="margin-top:6px">Add a format group to see the TT call too.</p>`:"";
+  return o.call===pr.call ? `<p class="small-note" style="margin-top:6px">${PL[O]} agrees: ${o.call} · ${o.conf}.</p>`
+    : `<p class="small-note" style="margin-top:6px"><span class="pc pc-mix"><i class="${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${PL[P]}</i><i class="${o.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${PL[O]}</i></span> Mixed: ${PL[O]} says ${o.call} · ${o.conf}.</p>`;
+}
 const callPill = c => !c ? `<span class="pc pc-none">Pick 3 to predict</span>` : `<span class="pc ${c.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${c.call} · ${c.conf}</span>`;
 function accFold(){
   const a=S.active||{}, ig=a.ig_skip?.fitHeld ?? a.ig_noskip?.fitHeld, tt=a.tt?.fitHeld, M=PS.model;
   return `<details class="qd"><summary class="hint-toggle">How accurate is this?</summary>
     <p>Scores rank new vids about ${ig!=null?ig.toFixed(2):"–"} on IG and ${tt!=null?tt.toFixed(2):"–"} on TT (0 = chance, 1 = perfect), roughly catching 3 of your top 5.</p>
-    ${M?`<p>Before-posting call: IG ${esc(M.acc.ig||"–")}. TT ${esc(M.acc.tt||"–")}.</p><p class="small-note">From the Model Lab, model built ${esc(M.built||"–")}. Tested on vids it hadn't seen.</p>`:""}</details>`;
+    ${M?`<p>Before-posting call, IG: ${esc(M.acc.ig||"–")}.</p><p>TT: ${esc(M.acc.tt||"–")}.</p><p class="small-note">From the Model Lab, model v2 built ${esc(M.built||"–")}, tested on vids it hadn't seen.</p>`:""}</details>`;
 }
-function soonV07(){
-  return `<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.7</span><b>More from the Model Lab</b>
-    <span>TikTok tweaks: naming a person or brand helps on TT, sponsored hurts.</span><span>Opener tags: first-3-seconds tags once you vary your openers.</span><span>Weekly auto-check: grades due predictions and flags drift.</span></div>`;
+function soonV08(){
+  return `<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.8</span><b>More from the Model Lab</b>
+    <span>Opener tags: intro visual and clips at start in the call, once you've scrubbed them.</span><span>Open loops: a view of how your loops do (tracked, not in the call).</span><span>Stance and subject, once every vid is tagged.</span></div>`;
 }
 function selectHtml(key, val, opts, label, ph){
   return `<label class="psel"><span>${label}</span><select data-ps="${key}" aria-label="${label}"><option value="">${ph||"Pick"}</option>${opts.map(o=>{ const [v,l]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}" ${v===val?"selected":""}>${esc(l)}</option>`; }).join("")}</select></label>`;
 }
 function seriesOpts(){
-  const names=[...new Set([...S.ig.map(p=>p.series), ...PS.pipe.map(c=>c.series)].filter(Boolean))].filter(n=>!/^carousel$/i.test(n));
-  return names.sort((a,b)=>sLabel(a).localeCompare(sLabel(b))).map(n=>[n, sLabel(n)]);
+  const names=[...new Set([...S.ig.map(p=>p.series), ...PS.pipe.map(c=>c.series)].filter(Boolean))].filter(n=>!/^carousel$/i.test(n)&&!isOneOff(n));
+  return [["One-off","One-off"], ...names.sort((a,b)=>sLabel(a).localeCompare(sLabel(b))).map(n=>[n, sLabel(n)])];
 }
-const hookOpts = () => hookPool().map(x=>[x.h, x.h+(x.tied?` · usually ${x.tied}`:"")]);
+const hookOpts = () => hookPool().map(x=>[x.h, hl(x.h)]);
 function psPlat(){ return S.platform==="tt"?"tt":"ig"; }
 function rateCard(){
   const {g,wait}=hitRate(), f=([a,b])=>b?`${a} of ${b} (${Math.round(a/b*100)}%)`:"0 of 0";
   return `<div class="pbox"><div class="prow"><span class="muted">Real hit rate so far</span><b>IG ${f(g.ig)} · TT ${f(g.tt)}</b></div>
-    <p class="small-note">Expected about 82% IG, 74% TT. ${wait?`${wait} waiting on 7-day results. `:""}Graded 7 days after posting, so it may lean slightly toward flop (the lab used lifetime numbers).</p></div>`;
+    <p class="small-note">Expected about ${PS.model&&PS.model.rate.ig||81}% IG, ${PS.model&&PS.model.rate.tt||79}% TT. ${wait?`${wait} waiting on 7-day results. `:""}Graded 7 days after posting, so it may lean slightly toward flop (the lab used lifetime numbers).</p></div>`;
 }
 function viewPredict(){
   if(PS.err&&!PS.model) return tabs("predict")+`<div class="notice err">${esc(PS.err)}</div>`;
   if(!PS.model) return tabs("predict")+`<p class="small-note"><span class="spin"></span> Reading the model…</p>`;
   const P=psPlat(), L=PS.loose;
   const all=ideaCards(), shown=S.pAll?all:all.slice(0,4);
-  const list=shown.map(c=>{ const t=PS.tried[c.id]||{}, s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format);
-    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook, t.format].filter(Boolean).join(" · "))}</i></span>${callPill(pr)}</a>`; }).join("")
+  const list=shown.map(c=>{ const t=PS.tried[c.id]||{}, s=c.series||t.series;
+    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook&&hl(t.hook), t.fgroup, t.format].filter(Boolean).join(" · "))}</i></span>${pairPill(P,s,t)}</a>`; }).join("")
     +(all.length>4?`<button type="button" class="pidea pmore" data-pall>${S.pAll?"− Show fewer":`+ Show all ${all.length}`}</button>`:"");
-  const lp=predictCall(P,L.series,L.hook,L.format);
+  const lp=predictCall(P,L.series,L.hook,L.format,L.fgroup);
   return tabs("predict")+(PS.err?`<div class="notice err">${esc(PS.err)}</div>`:"")+
-  `<p class="small-note" style="margin:0 0 10px">Showing ${PL[P]} calls. Switch platform with the IG/TT control above.</p>
+  `<p class="small-note" style="margin:0 0 10px">Showing ${PL[P]} calls. Switch platform with the IG/TT control above. One-offs are judged against your other one-offs.</p>
   <h3 class="ph">Pipeline ideas</h3>${list?`<div class="plist">${list}</div>`:`<p class="small-note">No ideas in the Pipeline yet. Add one in Progress Tracker, or try a loose idea below.</p>`}
   <details class="acc" ${S.looseOpen?"open":""} data-looseopen><summary class="hint-toggle">Try a loose idea</summary>
     <label class="psel"><span>Title</span><input data-ps="loose.title" value="${esc(L.title)}" placeholder="Hermès vs Goyard" autocomplete="off"></label>
-    ${selectHtml("loose.series",L.series,seriesOpts(),"Series")}${selectHtml("loose.hook",L.hook,hookOpts(),"Hook type")}${selectHtml("loose.format",L.format,PS_FORMATS,"Format")}
-    ${lp?resultBox(lp, hookSwaps(P,L.series,L.hook,L.format), "loose"):""}
+    ${selectHtml("loose.series",L.series,seriesOpts(),"Series or one-off")}${selectHtml("loose.hook",L.hook,hookOpts(),"Hook angle")}${selectHtml("loose.fgroup",L.fgroup,PS_GROUPS,"Format group")}${selectHtml("loose.format",L.format,PS_FORMATS,"Style")}
+    ${fgNote(P)}${lp?resultBox(lp, hookSwaps(P,L.series,L.hook,L.format,L.fgroup), "loose")+otherNote(P,L.series,L,lp):""}
     ${lp?`<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-plog="loose" ${PS.busy.has("loose")?"disabled":""}>${PS.busy.has("loose")?'<span class="spin"></span> Logging':"Log prediction"}</button></div>`:""}
   </details>
-  <h3 class="ph">Prediction log</h3>${rateCard()}${accFold()}${soonV07()}`;
+  <h3 class="ph">Prediction log</h3>${rateCard()}${accFold()}${soonV08()}`;
 }
+const fgNote = P => P==="ig" ? `<p class="small-note" style="margin:2px 0 6px">The IG call doesn't use format group (it added nothing there). TT does.</p>` : "";
 function resultBox(pr, swaps, key){
   return `<div class="pres ${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}"><div class="prow"><b class="pcall">${pr.call}</b><span class="pc ${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${pr.conf}</span></div>
-    <span>${pr.conf==="Confident"?`Confident ${PL[psPlat()]} calls have been right about 9 in 10 times.`:"Close to the line, so treat it as a coin toss leaning this way."}</span></div>
+    <span>${pr.conf==="Confident"?`Confident ${PL[psPlat()]} calls have been right about 9 in 10 times.`:"Close to the line, so treat it as a coin toss leaning this way."}</span>
+    ${pr.one?`<span class="small-note" style="display:block;margin-top:6px">One-off, so it's judged against your other one-offs, not your series vids.</span>`:""}</div>
     ${pr.push.length?`<p class="muted" style="margin:8px 0 4px">What's pushing it</p><div class="row">${pr.push.map(x=>`<span class="pill">${x.m>1?"↑":"↓"} ${esc(x.l)}</span>`).join("")}</div>`:""}
-    ${pr.call==="Flop-leaning"?(swaps.length?`<p class="muted" style="margin:10px 0 4px">Hook swaps that flip it</p>${swaps.map(x=>`<button type="button" class="pswap" data-pswap="${esc(key)}|${esc(x.h)}"><span>Hook → ${esc(x.h)}${x.tied?` <i class="small-note">usually ${esc(x.tied)}</i>`:""}</span><span class="pc pc-hit">${x.p.call} · ${x.p.conf}</span></button>`).join("")}`:`<p class="small-note" style="margin-top:8px">No hook swap changes the call.</p>`):""}`;
+    ${pr.call==="Flop-leaning"?(swaps.length?`<p class="muted" style="margin:10px 0 4px">Hook swaps that flip it</p>${swaps.map(x=>`<button type="button" class="pswap" data-pswap="${esc(key)}|${esc(x.h)}"><span>Hook → ${esc(hl(x.h))}</span><span class="pc pc-hit">${x.p.call} · ${x.p.conf}</span></button>`).join("")}`:`<p class="small-note" style="margin-top:8px">No hook swap changes the call.</p>`):""}`;
 }
 function viewPredictIdea(id){
   const c=PS.pipe.find(x=>x.id===id);
   if(!c) return `<div class="notice">That Pipeline card wasn't found. It may have moved to Post.</div><a class="btn ghost sm" href="#predict">Back to Predict</a>`;
   S.crumbs=[["Predict","predict"],[c.title||c.id]];
-  const t=PS.tried[id]||(PS.tried[id]={}), P=psPlat(), s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format), lg=logFor(id), frozen=lg&&lg.posted;
-  const dirty=(t.hook||"")!==(c.hook||"")||(t.format||"")!==(c.format||"")||(!c.series&&t.series);
-  return `<div class="prow" style="margin-bottom:10px"><h2>${esc(c.title||c.id)}</h2>${callPill(pr)}</div>
+  const t=PS.tried[id]||(PS.tried[id]={}), P=psPlat(), s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format,t.fgroup), lg=logFor(id), frozen=lg&&lg.posted;
+  const dirty=(t.hook||"")!==(c.hook||"")||(t.format||"")!==(c.format||"")||(t.fgroup||"")!==(c.fgroup||"")||(!c.series&&t.series);
+  return `<div class="prow" style="margin-bottom:10px"><h2>${esc(c.title||c.id)}</h2>${pairPill(P,s,t)}</div>
     <p class="small-note" style="margin-bottom:10px">${esc(c.id)} · ${esc(c.stage)} · ${PL[P]}</p>
-    ${c.series?`<div class="psel locked"><span>Series</span><b>${esc(sLabel(c.series))}</b></div>`:selectHtml(`card.${id}.series`,t.series||"",seriesOpts(),"Series")}
-    ${selectHtml(`card.${id}.hook`,t.hook||"",hookOpts(),"Hook type")}${selectHtml(`card.${id}.format`,t.format||"",PS_FORMATS,"Format")}
-    ${pr?resultBox(pr, hookSwaps(P,s,t.hook,t.format), "card."+id):`<p class="small-note">Pick series, hook type and format to get a call.</p>`}
+    ${c.series?`<div class="psel locked"><span>Series or one-off</span><b>${esc(sLabel(c.series))}</b></div>`:selectHtml(`card.${id}.series`,t.series||"",seriesOpts(),"Series or one-off")}
+    ${selectHtml(`card.${id}.hook`,t.hook||"",hookOpts(),"Hook angle")}${selectHtml(`card.${id}.fgroup`,t.fgroup||"",PS_GROUPS,"Format group")}${selectHtml(`card.${id}.format`,t.format||"",PS_FORMATS,"Style")}
+    ${fgNote(P)}${pr?resultBox(pr, hookSwaps(P,s,t.hook,t.format,t.fgroup), "card."+id)+otherNote(P,s,t,pr):`<p class="small-note">Pick series or one-off, hook angle and style${P==="tt"?", plus format group for TT,":""} to get a call.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-psave="${esc(id)}" ${!dirty||PS.busy.has("save"+id)?"disabled":""}>${PS.busy.has("save"+id)?'<span class="spin"></span> Saving':"Save to card"}</button>
       <button class="btn ghost sm" type="button" data-plog="card.${esc(id)}" ${!pr||frozen||PS.busy.has("card."+id)?"disabled":""}>${frozen?"Logged at Post":PS.busy.has("card."+id)?'<span class="spin"></span> Logging':lg?"Update log":"Log prediction"}</button></div>
     ${frozen?`<p class="small-note" style="margin-top:6px">Frozen when it moved to Post: ${esc(lg.call)} · ${esc(lg.conf)}${lg.right?`, result ${esc(lg.right)}`:""}.</p>`:`<p class="small-note" style="margin-top:6px">Progress Tracker freezes this call when the card moves to Post.</p>`}`;
@@ -2585,28 +2690,39 @@ function psSet(key, val){
   if(key.startsWith("loose.")){ PS.loose[key.slice(6)]=val; return; }
   const [,id,f]=key.split("."); (PS.tried[id]=PS.tried[id]||{})[f]=val;
 }
+/* v0.7: new columns get their header the first time something is written there */
+async function ensureHeader(tab, hdr, idx, col, name){
+  if(hdr && String(hdr[idx]||"").trim()) return;
+  await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`${tab}!${col}1`, values:[[name]]},{cache:false});
+  if(hdr){ while(hdr.length<=idx) hdr.push(""); hdr[idx]=name; }
+}
 async function psSave(id){
   const c=PS.pipe.find(x=>x.id===id), t=PS.tried[id]; if(!c||!t) return;
   PS.busy.add("save"+id); render();
   try{
     if(!c.series&&t.series){ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!C${c.r}`, values:[[t.series]]},{cache:false}); c.series=t.series; }
-    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!Q${c.r}:R${c.r}`, values:[[t.hook||"", t.format||""]]},{cache:false});
-    c.hook=t.hook||""; c.format=t.format||""; toast("Saved to the card");
+    await ensureHeader("Pipeline", PS.hdr&&PS.hdr.pipe, 18, "S", "Format group");
+    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!Q${c.r}:S${c.r}`, values:[[t.hook||"", t.format||"", t.fgroup||""]]},{cache:false});
+    c.hook=t.hook||""; c.format=t.format||""; c.fgroup=t.fgroup||""; toast("Saved to the card");
   }catch(e){ toast(errText(e,SHEETS)); }
   PS.busy.delete("save"+id); render();
 }
 async function psLog(key){
-  const P=psPlat(); let id="", title, series, hook, format;
-  if(key==="loose"){ ({title,series,hook,format}=PS.loose); if(!String(title).trim()){ toast("Add a title first"); return; } }
-  else { id=key.slice(5); const c=PS.pipe.find(x=>x.id===id), t=PS.tried[id]||{}; title=c.title; series=c.series||t.series; hook=t.hook; format=t.format; }
-  const pr=predictCall(P,series,hook,format); if(!pr) return;
+  const P=psPlat(); let id="", title, series, hook, format, fgroup;
+  if(key==="loose"){ ({title,series,hook,format,fgroup}=PS.loose); if(!String(title).trim()){ toast("Add a title first"); return; } }
+  else { id=key.slice(5); const c=PS.pipe.find(x=>x.id===id), t=PS.tried[id]||{}; title=c.title; series=c.series||t.series; hook=t.hook; format=t.format; fgroup=t.fgroup; }
+  const pr=predictCall(P,series,hook,format,fgroup); if(!pr) return;
   const lg=id?logFor(id):null; if(lg&&lg.posted){ toast("Already frozen at Post"); return; }
+  /* Series column holds "One-off" or the series key; Format column (G) holds the style; format group goes in P */
   const row=[sheetDate(new Date()), id, title, PL[P], pr.sk, hook, format, pr.v, pr.call, pr.conf, PS.model.built];
   PS.busy.add(key); render();
   try{
+    await ensureHeader("'Prediction log'", PS.hdr&&PS.hdr.log, 15, "P", "Format group");
     if(lg) await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!A${lg.r}:K${lg.r}`, values:[row]},{cache:false});
     else await S.mcp.callTool(SHEETS,"append_values",{spreadsheetId:SHEET_ID, range:"'Prediction log'!A1", values:[row]},{cache:false});
     const lv=await S.mcp.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:PLOG_RANGE},{cache:false}); PS.log=parseLog(unwrap(lv.payload)?.values||[]);
+    const tr=lg ? lg.r : [...PS.log].reverse().find(l=>l.title===title&&l.call===pr.call&&!l.posted)?.r;
+    if(tr){ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!P${tr}`, values:[[fgroup||""]]},{cache:false}); const x=PS.log.find(l=>l.r===tr); if(x) x.fgroup=fgroup||""; }
     toast("Logged in the Prediction log");
   }catch(e){ toast(errText(e,SHEETS)); }
   PS.busy.delete(key); render();
@@ -2662,8 +2778,8 @@ function gapsBox(){
     ${PS_PULL.msg?`<p class="small-note" style="margin-top:6px">${esc(PS_PULL.msg)}</p>`:`<p class="small-note" style="margin-top:6px">Fills views, likes, comments, saves, shares, reach, watch time and skip rate for IG. TikTok and follows still come in by hand.</p>`}</div>`;
 }
 /* shorthand for long names in labels (vid titles and form fields untouched) */
-const SHORT=[["Good product or just good marketing?","GPOJGM"],["Says about you","WYXSAY"],["Says About You","WYXSAY"],["Product vs Marketing","PvM"],["Green screen","G-Screen"],["Talking head","T-Head"]];
-function shorten(root){ if(!root) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const p=n.parentElement; if(!p||p.closest(".q,input,textarea,select,option,.hw,.qd,h2")) return NodeFilter.FILTER_REJECT; return /Good product|Says [Aa]bout|Product vs|Green screen|Talking head/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+const SHORT=[["Good product or just good marketing?","Good product or marketing"],["Paying for X or Y?","Product vs marketing"],["Says about you","What x says about you"],["Says About You","WYXSAY"],["Product vs Marketing","PvM"],["Green screen","G-Screen"],["Talking head","T-Head"]];
+function shorten(root){ if(!root) return; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const p=n.parentElement; if(!p||p.closest(".q,input,textarea,select,option,.hw,.qd,h2")) return NodeFilter.FILTER_REJECT; return /Good product|Paying for X|Says [Aa]bout|Product vs|Green screen|Talking head/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
   const ns=[]; while(w.nextNode()) ns.push(w.currentNode); ns.forEach(n=>{ let v=n.nodeValue; SHORT.forEach(([a,b])=>{ v=v.split(a).join(b); }); n.nodeValue=v; }); }
 /* ---------- events + boot ---------- */
 {
@@ -2712,7 +2828,10 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
     for(const k of ["plat","model","spon","mix","typ","tm"]){ const b=t.closest(`[data-set-${k}]`); if(b){ const v=b.dataset["set"+k[0].toUpperCase()+k.slice(1)]; if(v!==modeVal(k)) setMode(k,v); return; } }
     const dp=t.closest("[data-ddpick]"); if(dp){ S.ddOpen=false; const k=dp.dataset.ddpick;
       if(dp.dataset.ddattr==="factor"){ S.lbFactor=k; const h="#breakdown-"+k; if(location.hash===h) render(); else location.hash=h; }
+      else if(dp.dataset.ddattr==="excl"){ S.excl=k; render(); }
+      else if(dp.dataset.ddattr==="exclf"){ if(k!==S.exclF){ S.exclF=k; S.excl=""; } render(); }
       else { S.vSort=k; render(); } return; }
+    if(t.closest("[data-exclclear]")){ S.excl=""; S.exclF=""; render(); return; }
     const dd=t.closest("[data-dd]"); if(dd){ S.ddOpen=S.ddOpen===dd.dataset.dd?false:dd.dataset.dd; render(); return; }
     if(S.ddOpen && !t.closest(".dd")){ S.ddOpen=false; render(); }
     const sd=t.closest("#modal .sd"); if(sd){ const i=+sd.dataset.i; if(S.scatSel===i){ location.hash=href(S.scatPts[i]); } else scatSelect(i); return; }
