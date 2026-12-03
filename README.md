@@ -1,3 +1,3 @@
-# MBS Post Analyser v0.3.28 (legacy snapshot)
+# MBS Post Analyser v0.4 (legacy snapshot)
 
 Superseded build, kept for history. The current app is on `main`.
