@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MBS Post Analyser v0.8.1</title>
+<title>MBS Post Analyser v0.8.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -450,6 +450,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .psel{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;margin:6px 0;background:var(--card);min-height:44px}
 .psel>span{color:var(--muted);flex:none}.psel select,.psel input{border:0;background:transparent;text-align:right;min-width:0;flex:1;font-size:16px;padding:4px 0}
 .psel.locked{background:var(--soft)}
+/* v0.8.2: Dedicated ad? toggle */
+.ptog input{flex:none;width:22px;height:22px;accent-color:var(--ink);margin:0}.ptog i{font-style:normal;flex:1;text-align:right;margin:0}
 .pres{border-radius:var(--r);padding:12px 14px;margin-top:12px;border:1px solid}.pres .pcall{font-family:var(--display);font-size:20px}
 .pswap{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:10px 12px;margin:6px 0;text-align:left;min-height:44px}
 .acc{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:10px 14px;margin:8px 0}
@@ -592,7 +594,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
 <div class="wrap">
   <div id="todo"></div>
   <header class="top">
-    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.8.1</span></a>
+    <a class="brand" href="#overview"><h1>Post Analyser</h1><span class="mono">v0.8.2</span></a>
     <div class="row"><a class="btn ghost setbtn" id="setBtn" href="#scoring" aria-label="How it works"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg><span>Model</span><span class="dled" id="dataLed" aria-hidden="true" hidden></span></a><button class="btn" id="refreshBtn" type="button">Refresh</button></div>
   </header>
   <div id="crumbs"></div>
@@ -604,7 +606,7 @@ header.top .brand .mono,.fver{background:#fff!important;color:#0b0b0b!important;
   <div id="summary"></div>
   </aside>
   <main id="main"><p class="status">Reading your IG Post Library…</p></main>
-  <footer class="foot"><span>A MadeBySonny app</span><span>v0.8.1</span></footer>
+  <footer class="foot"><span>A MadeBySonny app</span><span>v0.8.2</span></footer>
 </div>
 <script id="core">
 /* Post Analyser v0.5 — pure logic (no DOM). Shared by the page and the node tests. */
@@ -1311,7 +1313,7 @@ if(typeof module!=="undefined") module.exports={applyFollows,folSrc,parseRating,
 </script>
 <script>
 /* Post Analyser v0.5 — page code. Relies on the core above. */
-const VERSION = "v0.8.1";
+const VERSION = "v0.8.2";
 const SHEET_ID = "1NyLOBd8USGaCO_UimVAZhrLyo5LuMIzxVppcoQ-0N6c";
 const SHEETS = "Google Sheets", DRIVE = "Google Drive";
 const READ_RANGE = "Posts!A1:BZ400";
@@ -2220,7 +2222,7 @@ const vvFol = p => p.followsReal!=null ? fmtN(p.followsReal) : p.followsEst!=nul
 const vvSrc = p => p.followsReal==null ? (p.followsEst!=null?"Estimate (Model Lab, not real data)":"Not logged") : ({Exact:"Exact",Rounded:"Rounded (IG export)",Rough:"Rough (band midpoint)"}[p.followsSrc]||"Logged");
 const vvStars = n => n!=null ? `<span class="stars" aria-label="${n} of 5">${"★".repeat(Math.floor(n))}${n%1?"½":""}<i>${"☆".repeat(5-Math.ceil(n))}</i></span> <b>${n}</b>` : `<span class="muted">– <small>(add it in the Sheet's My rating column)</small></span>`;
 function vvDetail(p){
-  const ig=p.platform==="ig", pr=PS.model?predictCall(ig?"ig":"tt", p.series, p.type, p.format, p.fgroup):null;
+  const ig=p.platform==="ig", pr=PS.model?predictCall(ig?"ig":"tt", p.series, p.type, p.format, p.fgroup, isDedicated(p)):null;
   const d=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
   return `<div class="vvd"><p class="mono vvh">Stats</p><dl class="vvdl">
     ${d("Views (organic)",fmtN(p.views))}${d("Views (total)",fmtN(vvTotal(p))+(p.boosted?" · boosted":""))}${d("Likes",fmtN(p.likes))}${d("Comments",fmtN(cmOf(p)))}
@@ -2297,7 +2299,7 @@ function viewScoring(){
     <p class="small-note">"On new vids" is how well the score ranks vids it wasn't built on: 0 is chance, 1 is perfect. Around 0.7 means it catches about 3 of your top 5.</p></div>
 
   <h3 class="ph">How Predict works</h3>
-  <div class="pbox hw">${M?`<p>Before you post, the call multiplies a starting point (IG ${M.f.ig.baseline.toFixed(2)}×, TT ${M.f.tt.baseline.toFixed(2)}×) by what your hook angle and style have done in the past, plus a one-off adjustment if it isn't in a series. TikTok also uses format group and one platform adjustment.</p>
+  <div class="pbox hw">${M?`<p>Before you post, the call multiplies a starting point (IG ${M.f.ig.baseline.toFixed(2)}×, TT ${M.f.tt.baseline.toFixed(2)}×) by what your hook angle and style have done in the past, plus a one-off adjustment if it isn't in a series. On IG, a dedicated ad (the sponsor is the whole vid, not a mention) gets its own adjustment (${isFinite(M.f.ig[AD_ROW])?M.f.ig[AD_ROW].toFixed(2)+"×":"not in the model yet"}), so it no longer drags down your other one-offs. TikTok also uses format group and one platform adjustment, and ignores the ad toggle.</p>
     <p>Series vids are called against all your vids (middle cut-off IG ${M.cut.ig.series.med}×, TT ${M.cut.tt.series.med}×). One-offs are called against your other one-offs only (IG ${M.cut.ig.one.med}×, TT ${M.cut.tt.one.med}×), so they're no longer marked down just for not being a series. Above the middle it's <b>Hit-leaning</b>, otherwise <b>Flop-leaning</b>. Inside the top or bottom fifth it's <b>Confident</b>, otherwise a <b>Toss-up</b>.</p>
     <p>IG: ${esc(M.acc.ig||"–")}. TT: ${esc(M.acc.tt||"–")}. Tested on vids it hadn't seen. Model v2, built ${esc(M.built||"–")}.</p>
     <details class="qd"><summary class="hint-toggle">What does each ingredient do?</summary><p class="small-note" style="margin-bottom:4px">IG</p>${top("ig").map(fRow).join("")}<p class="small-note" style="margin:8px 0 4px">TT</p>${top("tt").map(fRow).join("")}<p class="small-note">1.00× is neutral. Above lifts the call, below drags it.</p></details>`:`<p class="small-note">The Before-posting model v2 tab couldn't be read.</p>`}
@@ -2571,7 +2573,7 @@ function decorateHints(){
 }
 
 /* ---------- v0.7 Predict: before-posting call (model v2), hook swaps, prediction log ---------- */
-const MODEL_RANGE="'Before-posting model v2'!A1:C120", PIPE_RANGE="Pipeline!A1:S200", PLOG_RANGE="'Prediction log'!A1:P300";
+const MODEL_RANGE="'Before-posting model v2'!A1:C120", PIPE_RANGE="Pipeline!A1:T200", PLOG_RANGE="'Prediction log'!A1:Q300";
 /* v0.7: a vid is either in a series or a one-off. Meet the Maker is a format now, so it counts as a one-off. */
 const SERIES_KEY = n => { const s=String(n||"").trim().toLowerCase();
   if(!s||s==="standalone"||s==="one-off"||s==="one off"||s==="meet the maker"||s==="maker") return "One-off";
@@ -2586,7 +2588,7 @@ const PS_FORMATS = ["Green screen","Mixed","Talking head"]; /* styles */
 const HOOK_LABEL = {"Good product or just good marketing?":"Good product or marketing","Paying for X or Y?":"Product vs marketing","Says about you":"What x says about you"};
 const hl = h => HOOK_LABEL[h]||h;
 const PS_GROUPS = ["Spotlight","Reaction","Breakdown","Verdict","Archetypes","Roundup"];
-const PS = {model:null, pipe:[], log:[], tried:{}, loose:{plat:"ig", title:"", series:"", hook:"", format:"", fgroup:""}, busy:new Set(), graded:false, err:""};
+const PS = {model:null, pipe:[], log:[], tried:{}, loose:{plat:"ig", title:"", series:"", hook:"", format:"", fgroup:"", ad:false}, busy:new Set(), graded:false, err:""};
 
 function parseModel(values){
   if(!values||!values.length) return null;
@@ -2614,18 +2616,22 @@ function parseModel(values){
   return M;
 }
 const mult = (plat,k) => { const v=PS.model.f[plat][k]; return isFinite(v)?v:1; };
-const ONEOFF_ROW = "one-off (not a series)";
-/* IG: baseline × one-off × hook type × style. TT adds format group and the TikTok row. One-offs are called against one-off cut-offs. */
-function predictCall(plat, series, hook, format, fgroup){
+const ONEOFF_ROW = "one-off (not a series)", AD_ROW = "dedicated ad (yes)";
+/* v0.8.2: Step 11 dedicated ad flag. A dedicated ad is a vid where the sponsor is the whole vid (Posts › Sponsored = "Dedicated"), not a mention. */
+const yesAd = v => v===true || /^(y|yes|true|dedicated)$/i.test(String(v||"").trim());
+const isDedicated = p => /dedicated/i.test(String(p&&p.sponsorText||""));
+/* IG: baseline × one-off × hook type × style × dedicated ad (when on). TT adds format group and the TikTok row, and ignores the ad flag. One-offs are called against one-off cut-offs. */
+function predictCall(plat, series, hook, format, fgroup, ad){
   const M=PS.model; if(!M||!series||!hook||!format||(plat==="tt"&&!fgroup)) return null;
   const sk=SERIES_KEY(series), one=sk==="One-off", cut=one?M.cut[plat].one:M.cut[plat].series;
   const parts=[[one?ONEOFF_ROW:null, "One-off"],["hook: "+hook, hl(hook)+" hook"],["style: "+format, format]];
   if(plat==="tt") parts.push(["format: "+fgroup, fgroup], ["platform: TikTok", null]);
+  if(plat==="ig"&&ad) parts.push([AD_ROW, "Dedicated ad"]);
   let v=M.f[plat].baseline; parts.forEach(([k])=>{ if(k) v*=mult(plat,k); });
   const call=v>cut.med?"Hit-leaning":"Flop-leaning", conf=(v>cut.p80||v<cut.p20)?"Confident":"Toss-up";
   /* the one-off row is left out of "what's pushing it": one-offs are already judged against one-offs */
   const push=parts.filter(([k,l])=>k&&l&&k!==ONEOFF_ROW).map(([k,l])=>({l, m:mult(plat,k)})).filter(x=>x.m!==1);
-  return {v:Math.round(v*100)/100, call, conf, push, sk, one};
+  return {v:Math.round(v*100)/100, call, conf, push, sk, one, ad:plat==="ig"&&!!ad};
 }
 function hookPool(){
   if(!PS.model) return [];
@@ -2636,20 +2642,20 @@ function hookPool(){
     return {h, n:ps.length, tied: top&&ps.length&&top[1]/ps.length>=0.7&&top[0]!=="One-off"&&top[0]!=="Other series" ? SERIES_LABEL[top[0]] : ""}; })
     .filter(x=>x.n>=3);
 }
-function hookSwaps(plat, series, hook, format, fgroup){
-  const now=predictCall(plat,series,hook,format,fgroup); if(!now||now.call==="Hit-leaning") return [];
-  return hookPool().filter(x=>x.h!==hook).map(x=>({...x, p:predictCall(plat,series,x.h,format,fgroup)}))
+function hookSwaps(plat, series, hook, format, fgroup, ad){
+  const now=predictCall(plat,series,hook,format,fgroup,ad); if(!now||now.call==="Hit-leaning") return [];
+  return hookPool().filter(x=>x.h!==hook).map(x=>({...x, p:predictCall(plat,series,x.h,format,fgroup,ad)}))
     .filter(x=>x.p&&x.p.call==="Hit-leaning").sort((a,b)=>b.p.v-a.p.v).slice(0,2);
 }
 function parsePipe(values){
   const out=[]; (values||[]).slice(1).forEach((r,i)=>{ const id=String(r[0]||"").trim(); if(!id) return;
-    out.push({r:i+2, id, title:r[1]||"", series:r[2]||"", stage:r[3]||"", parked:!!String(r[9]||"").trim(), url:r[13]||"", hook:r[16]||"", format:r[17]||"", fgroup:r[18]||""}); });
+    out.push({r:i+2, id, title:r[1]||"", series:r[2]||"", stage:r[3]||"", parked:!!String(r[9]||"").trim(), url:r[13]||"", hook:r[16]||"", format:r[17]||"", fgroup:r[18]||"", ad:yesAd(r[19])}); });
   return out;
 }
 function parseLog(values){
   const out=[]; (values||[]).slice(1).forEach((r,i)=>{ if(!r||!r.some(c=>String(c||"").trim())) return;
     out.push({r:i+2, logged:r[0]||"", id:String(r[1]||"").trim(), title:r[2]||"", plat:/tt/i.test(r[3])?"tt":"ig", series:r[4]||"", hook:r[5]||"", format:r[6]||"",
-      pred:r[7]||"", call:r[8]||"", conf:r[9]||"", built:r[10]||"", posted:r[11]||"", actual:r[12]||"", right:r[13]||"", fgroup:r[15]||""}); });
+      pred:r[7]||"", call:r[8]||"", conf:r[9]||"", built:r[10]||"", posted:r[11]||"", actual:r[12]||"", right:r[13]||"", fgroup:r[15]||"", ad:String(r[16]||"").trim()}); });
   return out;
 }
 async function readPredict(){
@@ -2662,12 +2668,12 @@ async function readPredict(){
   if(ow||mv){ const nw=ow||null; if(JSON.stringify(nw)!==JSON.stringify(S.outW)){ S.outW=nw; lsSet(OUTW_KEY,nw); if(S.A) recompute(); } }
   PS.err = !PS.model ? "Couldn't read the Before-posting model v2 tab, so there's no call yet. Check the tab, then tap Refresh." : "";
   PS.hdr = {pipe:(pv&&pv[0])||[], log:(lv&&lv[0])||[]};
-  PS.pipe.forEach(c=>{ PS.tried[c.id]=PS.tried[c.id]||{hook:c.hook, format:c.format, fgroup:c.fgroup, series:c.series}; });
+  PS.pipe.forEach(c=>{ PS.tried[c.id]=PS.tried[c.id]||{hook:c.hook, format:c.format, fgroup:c.fgroup, series:c.series, ad:c.ad}; });
   await gradeDue();
 }
 /* v0.8 "Call changed": compared with the last call this viewer saw for the card's saved setup, or its logged call if never seen */
 const seenCalls = () => (S.seen ||= (lsGet(SEEN_KEY)||{}));
-const cardCall = (c,P) => { const s=c.series||(PS.tried[c.id]||{}).series; const pr=predictCall(P,s,c.hook,c.format,c.fgroup); return pr?pr.call:null; };
+const cardCall = (c,P) => { const s=c.series||(PS.tried[c.id]||{}).series; const pr=predictCall(P,s,c.hook,c.format,c.fgroup,c.ad); return pr?pr.call:null; };
 function callChange(c,P){
   const now=cardCall(c,P); if(!now) return null;
   const k=c.id+"|"+P, seen=seenCalls(), lg=logFor(c.id);
@@ -2714,12 +2720,12 @@ function hitRate(){
 }
 /* both platforms; a split pill when IG and TT disagree, otherwise the current platform's pill */
 function pairPill(P, s, t){
-  const ig=predictCall("ig",s,t.hook,t.format,t.fgroup), tt=predictCall("tt",s,t.hook,t.format,t.fgroup);
+  const ig=predictCall("ig",s,t.hook,t.format,t.fgroup,t.ad), tt=predictCall("tt",s,t.hook,t.format,t.fgroup);
   if(ig&&tt&&ig.call!==tt.call){ const h=c=>c.call==="Hit-leaning"; return `<span class="pc pc-mix" title="IG ${ig.call} · ${ig.conf}, TT ${tt.call} · ${tt.conf}"><i class="${h(ig)?"pc-hit":"pc-flop"}">IG ${h(ig)?"hit":"flop"}</i><i class="${h(tt)?"pc-hit":"pc-flop"}">TT ${h(tt)?"hit":"flop"}</i></span>`; }
   return callPill(P==="tt"?tt:ig);
 }
 function otherNote(P, s, t, pr){
-  if(!pr) return ""; const O=P==="tt"?"ig":"tt", o=predictCall(O,s,t.hook,t.format,t.fgroup);
+  if(!pr) return ""; const O=P==="tt"?"ig":"tt", o=predictCall(O,s,t.hook,t.format,t.fgroup,t.ad);
   if(!o) return O==="tt"?`<p class="small-note" style="margin-top:6px">Add a format group to see the TT call too.</p>`:"";
   return o.call===pr.call ? `<p class="small-note" style="margin-top:6px">${PL[O]} agrees: ${o.call} · ${o.conf}.</p>`
     : `<p class="small-note" style="margin-top:6px"><span class="pc pc-mix"><i class="${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${PL[P]}</i><i class="${o.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${PL[O]}</i></span> Mixed: ${PL[O]} says ${o.call} · ${o.conf}.</p>`;
@@ -2734,6 +2740,10 @@ function accFold(){
 function soonV09(){
   return `<div class="soon" aria-disabled="true"><span class="mono">Coming in v0.9</span><b>More from the Model Lab</b>
     <span>Opener tags: intro visual and clips at start in the call, once you've scrubbed them.</span><span>Open loops: a view of how your loops do (tracked, not in the call).</span><span>Stance and subject, once every vid is tagged.</span></div>`;
+}
+/* v0.8.2: Dedicated ad? toggle. Default off. IG only; TikTok ignores it. */
+function adToggle(key, on){
+  return `<label class="psel ptog"><span>Dedicated ad?</span><input type="checkbox" data-ps="${key}" ${on?"checked":""} aria-label="Dedicated ad"><i class="small-note">${on?"Yes":"No"} · IG only</i></label>`;
 }
 function selectHtml(key, val, opts, label, ph){
   return `<label class="psel"><span>${label}</span><select data-ps="${key}" aria-label="${label}"><option value="">${ph||"Pick"}</option>${opts.map(o=>{ const [v,l]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}" ${v===val?"selected":""}>${esc(l)}</option>`; }).join("")}</select></label>`;
@@ -2755,16 +2765,16 @@ function viewPredict(){
   const P=psPlat(), L=PS.loose;
   const all=ideaCards(), shown=S.pAll?all:all.slice(0,4);
   const list=shown.map(c=>{ const t=PS.tried[c.id]||{}, s=c.series||t.series, ch=callChange(c,P);
-    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook&&hl(t.hook), t.fgroup, t.format].filter(Boolean).join(" · "))}</i>${ch?`<i class="pchg"><span class="cdot" aria-hidden="true"></span>Call changed (was ${esc(ch)})</i>`:""}</span>${pairPill(P,s,t)}</a>`; }).join("")
+    return `<a class="pidea" href="#predict-${esc(c.id)}"><span class="pt">${esc(c.title||c.id)}<i class="pm">${esc([s?sLabel(s):"", t.hook&&hl(t.hook), t.fgroup, t.format, t.ad&&"Dedicated ad"].filter(Boolean).join(" · "))}</i>${ch?`<i class="pchg"><span class="cdot" aria-hidden="true"></span>Call changed (was ${esc(ch)})</i>`:""}</span>${pairPill(P,s,t)}</a>`; }).join("")
     +(all.length>4?`<button type="button" class="pidea pmore" data-pall>${S.pAll?"− Show fewer":`+ Show all ${all.length}`}</button>`:"");
-  const lp=predictCall(P,L.series,L.hook,L.format,L.fgroup);
+  const lp=predictCall(P,L.series,L.hook,L.format,L.fgroup,L.ad);
   return tabs("predict")+(PS.err?`<div class="notice err">${esc(PS.err)}</div>`:"")+
   `<p class="small-note" style="margin:0 0 10px">Showing ${PL[P]} calls. Switch platform with the IG/TT control above. One-offs are judged against your other one-offs.</p>
   <h3 class="ph">Pipeline ideas</h3>${list?`<div class="plist">${list}</div>`:`<p class="small-note">No ideas in the Pipeline yet. Add one in Progress Tracker, or try a loose idea below.</p>`}
   <details class="acc" ${S.looseOpen?"open":""} data-looseopen><summary class="hint-toggle">Try a loose idea</summary>
     <label class="psel"><span>Title</span><input data-ps="loose.title" value="${esc(L.title)}" placeholder="Hermès vs Goyard" autocomplete="off"></label>
-    ${selectHtml("loose.series",L.series,seriesOpts(),"Series or one-off")}${selectHtml("loose.hook",L.hook,hookOpts(),"Hook angle")}${selectHtml("loose.fgroup",L.fgroup,PS_GROUPS,"Format group")}${selectHtml("loose.format",L.format,PS_FORMATS,"Style")}
-    ${fgNote(P)}${lp?resultBox(lp, hookSwaps(P,L.series,L.hook,L.format,L.fgroup), "loose")+otherNote(P,L.series,L,lp):""}
+    ${selectHtml("loose.series",L.series,seriesOpts(),"Series or one-off")}${selectHtml("loose.hook",L.hook,hookOpts(),"Hook angle")}${selectHtml("loose.fgroup",L.fgroup,PS_GROUPS,"Format group")}${selectHtml("loose.format",L.format,PS_FORMATS,"Style")}${adToggle("loose.ad",L.ad)}
+    ${fgNote(P)}${lp?resultBox(lp, hookSwaps(P,L.series,L.hook,L.format,L.fgroup,L.ad), "loose")+otherNote(P,L.series,L,lp):""}
     ${lp?`<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-plog="loose" ${PS.busy.has("loose")?"disabled":""}>${PS.busy.has("loose")?'<span class="spin"></span> Logging':"Log prediction"}</button></div>`:""}
   </details>
   <h3 class="ph">Prediction log</h3>${rateCard()}${accFold()}${soonV09()}`;
@@ -2773,7 +2783,7 @@ const fgNote = P => P==="ig" ? `<p class="small-note" style="margin:2px 0 6px">T
 function resultBox(pr, swaps, key){
   return `<div class="pres ${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}"><div class="prow"><b class="pcall">${pr.call}</b><span class="pc ${pr.call==="Hit-leaning"?"pc-hit":"pc-flop"}">${pr.conf}</span></div>
     <span>${pr.conf==="Confident"?`Confident ${PL[psPlat()]} calls have been right about 9 in 10 times.`:"Close to the line, so treat it as a coin toss leaning this way."}</span>
-    ${pr.one?`<span class="small-note" style="display:block;margin-top:6px">One-off, so it's judged against your other one-offs, not your series vids.</span>`:""}</div>
+    ${pr.one?`<span class="small-note" style="display:block;margin-top:6px">One-off, so it's judged against your other one-offs, not your series vids.</span>`:""}${pr.ad?`<span class="small-note" style="display:block;margin-top:6px">Dedicated ad: dedicated ads have done well below your other one-offs, so the IG call allows for it.</span>`:""}</div>
     ${pr.push.length?`<p class="muted" style="margin:8px 0 4px">What's pushing it</p><div class="row">${pr.push.map(x=>`<span class="pill">${x.m>1?"↑":"↓"} ${esc(x.l)}</span>`).join("")}</div>`:""}
     ${pr.call==="Flop-leaning"?(swaps.length?`<p class="muted" style="margin:10px 0 4px">Hook swaps that flip it</p>${swaps.map(x=>`<button type="button" class="pswap" data-pswap="${esc(key)}|${esc(x.h)}"><span>Hook → ${esc(hl(x.h))}</span><span class="pc pc-hit">${x.p.call} · ${x.p.conf}</span></button>`).join("")}`:`<p class="small-note" style="margin-top:8px">No hook swap changes the call.</p>`):""}`;
 }
@@ -2782,14 +2792,14 @@ function viewPredictIdea(id){
   if(!c) return `<div class="notice">That Pipeline card wasn't found. It may have moved to Post.</div><a class="btn ghost sm" href="#predict">Back to Predict</a>`;
   S.crumbs=[["Predict","predict"],[c.title||c.id]];
   const was=callChange(c,psPlat()); seeCall(c,psPlat());
-  const t=PS.tried[id]||(PS.tried[id]={}), P=psPlat(), s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format,t.fgroup), lg=logFor(id), frozen=lg&&lg.posted;
-  const dirty=(t.hook||"")!==(c.hook||"")||(t.format||"")!==(c.format||"")||(t.fgroup||"")!==(c.fgroup||"")||(!c.series&&t.series);
+  const t=PS.tried[id]||(PS.tried[id]={}), P=psPlat(), s=c.series||t.series, pr=predictCall(P,s,t.hook,t.format,t.fgroup,t.ad), lg=logFor(id), frozen=lg&&lg.posted;
+  const dirty=(t.hook||"")!==(c.hook||"")||(t.format||"")!==(c.format||"")||(t.fgroup||"")!==(c.fgroup||"")||!!t.ad!==!!c.ad||(!c.series&&t.series);
   return `<div class="prow" style="margin-bottom:10px"><h2>${esc(c.title||c.id)}</h2>${pairPill(P,s,t)}</div>
     ${was?`<div class="notice">The model was refitted, so this call changed from ${esc(was)} to ${esc(pr?pr.call:"–")}.</div>`:""}
     <p class="small-note" style="margin-bottom:10px">${esc(c.id)} · ${esc(c.stage)} · ${PL[P]}</p>
     ${c.series?`<div class="psel locked"><span>Series or one-off</span><b>${esc(sLabel(c.series))}</b></div>`:selectHtml(`card.${id}.series`,t.series||"",seriesOpts(),"Series or one-off")}
-    ${selectHtml(`card.${id}.hook`,t.hook||"",hookOpts(),"Hook angle")}${selectHtml(`card.${id}.fgroup`,t.fgroup||"",PS_GROUPS,"Format group")}${selectHtml(`card.${id}.format`,t.format||"",PS_FORMATS,"Style")}
-    ${fgNote(P)}${pr?resultBox(pr, hookSwaps(P,s,t.hook,t.format,t.fgroup), "card."+id)+otherNote(P,s,t,pr):`<p class="small-note">Pick series or one-off, hook angle and style${P==="tt"?", plus format group for TT,":""} to get a call.</p>`}
+    ${selectHtml(`card.${id}.hook`,t.hook||"",hookOpts(),"Hook angle")}${selectHtml(`card.${id}.fgroup`,t.fgroup||"",PS_GROUPS,"Format group")}${selectHtml(`card.${id}.format`,t.format||"",PS_FORMATS,"Style")}${adToggle(`card.${id}.ad`,!!t.ad)}
+    ${fgNote(P)}${pr?resultBox(pr, hookSwaps(P,s,t.hook,t.format,t.fgroup,t.ad), "card."+id)+otherNote(P,s,t,pr):`<p class="small-note">Pick series or one-off, hook angle and style${P==="tt"?", plus format group for TT,":""} to get a call.</p>`}
     <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-psave="${esc(id)}" ${!dirty||PS.busy.has("save"+id)?"disabled":""}>${PS.busy.has("save"+id)?'<span class="spin"></span> Saving':"Save to card"}</button>
       <button class="btn ghost sm" type="button" data-plog="card.${esc(id)}" ${!pr||frozen||PS.busy.has("card."+id)?"disabled":""}>${frozen?"Logged at Post":PS.busy.has("card."+id)?'<span class="spin"></span> Logging':lg?"Update log":"Log prediction"}</button></div>
     ${frozen?`<p class="small-note" style="margin-top:6px">Frozen when it moved to Post: ${esc(lg.call)} · ${esc(lg.conf)}${lg.right?`, result ${esc(lg.right)}`:""}.</p>`:`<p class="small-note" style="margin-top:6px">Progress Tracker freezes this call when the card moves to Post.</p>`}`;
@@ -2810,27 +2820,30 @@ async function psSave(id){
   try{
     if(!c.series&&t.series){ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!C${c.r}`, values:[[t.series]]},{cache:false}); c.series=t.series; }
     await ensureHeader("Pipeline", PS.hdr&&PS.hdr.pipe, 18, "S", "Format group");
-    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!Q${c.r}:S${c.r}`, values:[[t.hook||"", t.format||"", t.fgroup||""]]},{cache:false});
-    c.hook=t.hook||""; c.format=t.format||""; c.fgroup=t.fgroup||""; toast("Saved to the card");
+    await ensureHeader("Pipeline", PS.hdr&&PS.hdr.pipe, 19, "T", "Dedicated ad");
+    await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`Pipeline!Q${c.r}:T${c.r}`, values:[[t.hook||"", t.format||"", t.fgroup||"", t.ad?"Yes":""]]},{cache:false});
+    c.hook=t.hook||""; c.format=t.format||""; c.fgroup=t.fgroup||""; c.ad=!!t.ad; toast("Saved to the card");
   }catch(e){ toast(errText(e,SHEETS)); }
   PS.busy.delete("save"+id); render();
 }
 async function psLog(key){
-  const P=psPlat(); let id="", title, series, hook, format, fgroup;
-  if(key==="loose"){ ({title,series,hook,format,fgroup}=PS.loose); if(!String(title).trim()){ toast("Add a title first"); return; } }
-  else { id=key.slice(5); const c=PS.pipe.find(x=>x.id===id), t=PS.tried[id]||{}; title=c.title; series=c.series||t.series; hook=t.hook; format=t.format; fgroup=t.fgroup; }
-  const pr=predictCall(P,series,hook,format,fgroup); if(!pr) return;
+  const P=psPlat(); let id="", title, series, hook, format, fgroup, ad;
+  if(key==="loose"){ ({title,series,hook,format,fgroup,ad}=PS.loose); if(!String(title).trim()){ toast("Add a title first"); return; } }
+  else { id=key.slice(5); const c=PS.pipe.find(x=>x.id===id), t=PS.tried[id]||{}; title=c.title; series=c.series||t.series; hook=t.hook; format=t.format; fgroup=t.fgroup; ad=!!t.ad; }
+  const pr=predictCall(P,series,hook,format,fgroup,ad); if(!pr) return;
   const lg=id?logFor(id):null; if(lg&&lg.posted){ toast("Already frozen at Post"); return; }
   /* Series column holds "One-off" or the series key; Format column (G) holds the style; format group goes in P */
   const row=[sheetDate(new Date()), id, title, PL[P], pr.sk, hook, format, pr.v, pr.call, pr.conf, PS.model.built];
   PS.busy.add(key); render();
   try{
     await ensureHeader("'Prediction log'", PS.hdr&&PS.hdr.log, 15, "P", "Format group");
+    await ensureHeader("'Prediction log'", PS.hdr&&PS.hdr.log, 16, "Q", "Dedicated ad?");
     if(lg) await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!A${lg.r}:K${lg.r}`, values:[row]},{cache:false});
     else await S.mcp.callTool(SHEETS,"append_values",{spreadsheetId:SHEET_ID, range:"'Prediction log'!A1", values:[row]},{cache:false});
     const lv=await S.mcp.callTool(SHEETS,"get_values",{spreadsheetId:SHEET_ID, range:PLOG_RANGE},{cache:false}); PS.log=parseLog(unwrap(lv.payload)?.values||[]);
     const tr=lg ? lg.r : [...PS.log].reverse().find(l=>l.title===title&&l.call===pr.call&&!l.posted)?.r;
-    if(tr){ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!P${tr}`, values:[[fgroup||""]]},{cache:false}); const x=PS.log.find(l=>l.r===tr); if(x) x.fgroup=fgroup||""; }
+    /* v0.8.2: format group in P, the dedicated ad flag frozen in Q (Yes/No) */
+    if(tr){ await S.mcp.callTool(SHEETS,"update_values",{spreadsheetId:SHEET_ID, range:`'Prediction log'!P${tr}:Q${tr}`, values:[[fgroup||"", ad?"Yes":"No"]]},{cache:false}); const x=PS.log.find(l=>l.r===tr); if(x){ x.fgroup=fgroup||""; x.ad=ad?"Yes":"No"; } }
     toast("Logged in the Prediction log");
   }catch(e){ toast(errText(e,SHEETS)); }
   PS.busy.delete(key); render();
@@ -2957,6 +2970,7 @@ function shorten(root){ if(!root) return; const w=document.createTreeWalker(root
   });
   document.addEventListener("change", e=>{
     const ps=e.target.dataset?.ps; if(ps&&e.target.tagName==="SELECT"){ psSet(ps,e.target.value); render(); return; }
+    if(ps&&e.target.type==="checkbox"){ psSet(ps,e.target.checked); render(); return; }
     const pk=e.target.dataset?.pred; if(pk){ S.pred[pk]=e.target.value||""; render(); return; }
     const tt=e.target.dataset?.tttype; if(tt){ const pr=S.ttProps[+tt]; if(pr){ pr.type=e.target.value; render(); } }
   });
